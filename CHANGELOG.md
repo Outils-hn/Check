@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.89 — 4 décembre 2026
+
+- Nouveauté : le PDF de toutes les tâches permet de choisir les tâches à imprimer.
+
 ## 3.88 — 20 novembre 2026
 
 - Nouveauté : le texte d'aide de « Questions Tâches » se répartit sur ses lignes sans laisser un mot seul à la fin.

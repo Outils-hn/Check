@@ -392,10 +392,23 @@ try {
   await pdfq.saveAs(`${out}/questions-tache.pdf`);
   ok(/^check-questions-taches-\d{4}-\d{2}-\d{2}\.pdf$/.test(pdfq.suggestedFilename()) && fs.statSync(await pdfq.path()).size > 1500, `export PDF des questions (${pdfq.suggestedFilename()})`);
   // PDF global, avec la case « Inclure les questions déjà réglées »
-  { const box = p.getByLabel("Inclure les questions déjà réglées"); await box.check();
+  { await p.getByRole("button", { name: "PDF", exact: true }).first().click();
+    const choix = p.getByRole("dialog", { name: "Tâches à imprimer" });
+    await choix.waitFor({ timeout: 4000 });
+    const cases = choix.locator('li input[type="checkbox"]'); const nb = await cases.count();
+    ok(nb >= 2 && await cases.evaluateAll((l) => l.every((c) => c.checked)), `PDF global : ${nb} tâches proposées, toutes cochées`);
+    await shot(p, "08c-pdf-choix-taches");
+    await choix.getByRole("button", { name: "Aucun" }).click();
+    ok(await choix.getByRole("button", { name: /^Télécharger le PDF/ }).isDisabled(), "PDF global : « Aucun » désactive le téléchargement");
+    await cases.first().check();
+    ok(await choix.getByRole("button", { name: "Télécharger le PDF (1 tâche)" }).isVisible(), "PDF global : une seule tâche choisie");
+    await choix.getByLabel("Inclure les questions déjà réglées").check();
     const dlg2 = p.waitForEvent("download", { timeout: 15000 });
-    await p.getByRole("button", { name: "PDF", exact: true }).first().click();
-    const g2 = await dlg2; ok(fs.statSync(await g2.path()).size > 1500, "PDF global avec les questions réglées"); await box.uncheck(); }
+    await choix.getByRole("button", { name: /^Télécharger le PDF/ }).click();
+    const g2 = await dlg2; ok(fs.statSync(await g2.path()).size > 1500, "PDF global d'une tâche choisie, avec les questions réglées");
+    // la fenetre reste ouverte apres le telechargement : on remet tout coche
+    await choix.getByRole("button", { name: "Tout" }).click(); await choix.getByLabel("Inclure les questions déjà réglées").uncheck();
+    await p.keyboard.press("Escape"); }
   await p2.reload({ waitUntil: "networkidle" }); // le direct est simule : on recharge pour voir ce qu'Alice vient d'ajouter
   ok(!(await p2.getByText("Quel jeu sous la lisse").count()) && !(await p2.getByText("Cale de 3 ou de 5").count()), "les questions n'apparaissent pas dans la liste des notes");
   await p2.getByRole("button", { name: /^Questions Tâches/ }).click();
@@ -487,7 +500,8 @@ try {
   await pdfr.saveAs(`${out}/questions-tache-reglee.pdf`);
   { const dlg = p.waitForEvent("download");
     await za.getByRole("button", { name: "PDF", exact: true }).click();
-    await (await dlg).saveAs(`${out}/questions-global.pdf`); }
+    await p.getByRole("dialog", { name: "Tâches à imprimer" }).getByRole("button", { name: /^Télécharger le PDF/ }).click();
+    await (await dlg).saveAs(`${out}/questions-global.pdf`); await p.keyboard.press("Escape"); }
   // Replier / deplier une tache
   const entete = p.locator('[data-tache="1234"]').getByRole("button", { expanded: true }).first();
   await entete.click();

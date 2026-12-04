@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DESTS, LIBELLE_DEST, destDe, estRappel, etiquetteDest, filtrerDest, groupesAtelier, nomProjet, ordreApres, ordreAvant, sansAccents, type Dest, type GroupeAtelier, type Note, type Projet } from "@/lib/notes";
 
@@ -87,6 +88,11 @@ export function Atelier({ notes, projets, projetInitial, nomDe, auteur, onAjoute
   const listeGlobale = inclureReglees
     ? filtrerDest(toutes, "tous").map((g) => ({ ...g, enAttente: g.enAttente.filter((n) => destDe(n) !== "fournisseur") })).filter((g) => g.enAttente.length || g.reglees.length)
     : enAttente;
+  // Choix des taches du PDF global : on retient celles decochees, ainsi une nouvelle tache est cochee d'office
+  const [exclues, setExclues] = useState<Set<string>>(() => new Set());
+  const choisies = listeGlobale.filter((g) => !exclues.has(g.cle));
+  const cocher = (cle: string, oui: boolean) => setExclues((e) => { const n = new Set(e); if (oui) n.delete(cle); else n.add(cle); return n; });
+  const nbElements = (g: GroupeAtelier) => g.enAttente.length + (inclureReglees ? g.reglees.length : 0);
   // Ouverte par defaut tant qu'il reste des questions sans reponse, repliee quand tout est regle ; le choix de chacun est retenu sur ce poste
   const ouvert = (g: GroupeAtelier) => (q.trim() ? true : ouverts[g.cle] ?? g.enAttente.length > 0);
   const regler = (etat: Record<string, boolean>) => { setOuverts(etat); try { localStorage.setItem(CLE_REPLIS, JSON.stringify(etat)); } catch { /* stockage bloque */ } };
@@ -119,9 +125,39 @@ export function Atelier({ notes, projets, projetInitial, nomDe, auteur, onAjoute
             <h2 className="card-title flex items-center gap-1.5"><ListChecks className="size-4" aria-hidden="true" />Questions Tâches</h2>
             <p className="mt-1 text-xs text-muted-foreground" style={{ textWrap: "balance" }}>Questions pour l'atelier, les monteurs ou un fournisseur, par tâche. Exportez en PDF, cochez la case une fois la question posée, puis saisissez la réponse.</p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <Button size="sm" className="gap-1.5" disabled={!listeGlobale.length} title="Questions en attente pour l'atelier et le montage, et rappels" onClick={() => void pdf(listeGlobale, inclureReglees)}><FileDown className="size-4" aria-hidden="true" />PDF</Button>
-            <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground"><input type="checkbox" className="size-3.5 accent-[var(--primary)]" checked={inclureReglees} onChange={(e) => setInclureReglees(e.target.checked)} />Inclure les questions déjà réglées</label>
+          <div className="shrink-0">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="sm" className="gap-1.5" disabled={!toutes.length} title="Choisir les tâches à mettre dans le PDF"><FileDown className="size-4" aria-hidden="true" />PDF<ChevronDown className="size-3.5 opacity-70" aria-hidden="true" /></Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-3" aria-label="Tâches à imprimer">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Tâches à imprimer</p>
+                  <div className="flex gap-2 text-xs">
+                    <button type="button" className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExclues(new Set())}>Tout</button>
+                    <button type="button" className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExclues(new Set(listeGlobale.map((g) => g.cle)))}>Aucun</button>
+                  </div>
+                </div>
+                {listeGlobale.length ? (
+                  <ul className="mt-2 max-h-64 space-y-0.5 overflow-y-auto">
+                    {listeGlobale.map((g) => (
+                      <li key={g.cle}>
+                        <label className="flex cursor-pointer items-start gap-2 rounded-sm px-1.5 py-1 text-sm hover:bg-accent">
+                          <input type="checkbox" className="mt-0.5 size-3.5 shrink-0 accent-[var(--primary)]" checked={!exclues.has(g.cle)} onChange={(e) => cocher(g.cle, e.target.checked)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{titreTache(g)}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{nomDe(g.projet_id)}</span>
+                          </span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground" title="Questions et rappels">{nbElements(g)}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-2 text-xs text-muted-foreground">Aucune question en attente.</p>}
+                <label className="mt-2 flex cursor-pointer items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground"><input type="checkbox" className="size-3.5 accent-[var(--primary)]" checked={inclureReglees} onChange={(e) => setInclureReglees(e.target.checked)} />Inclure les questions déjà réglées</label>
+                <Button size="sm" className="mt-3 w-full gap-1.5" disabled={!choisies.length} onClick={() => void pdf(choisies, inclureReglees)}><FileDown className="size-4" aria-hidden="true" />{`Télécharger le PDF (${plur(choisies.length, "tâche")})`}</Button>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
         {projets.length === 0 ? (
