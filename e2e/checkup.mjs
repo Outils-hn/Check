@@ -406,7 +406,7 @@ try {
     const dlg2 = p.waitForEvent("download", { timeout: 15000 });
     await choix.getByRole("button", { name: /^Télécharger le PDF/ }).click();
     const g2 = await dlg2; ok(fs.statSync(await g2.path()).size > 1500, "PDF global d'une tâche choisie, avec les questions réglées");
-    await p.getByRole("button", { name: "PDF", exact: true }).first().click();
+    // la fenetre reste ouverte apres le telechargement : on remet tout coche
     await choix.getByRole("button", { name: "Tout" }).click(); await choix.getByLabel("Inclure les questions déjà réglées").uncheck();
     await p.keyboard.press("Escape"); }
   await p2.reload({ waitUntil: "networkidle" }); // le direct est simule : on recharge pour voir ce qu'Alice vient d'ajouter
