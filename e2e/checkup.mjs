@@ -604,6 +604,25 @@ try {
   ok(mesure.debord <= 0, `mobile : aucun débordement horizontal (${mesure.debord} px)`);
   ok(mesure.petits === 0, `mobile : boutons des notes assez grands (${mesure.petits} trop petits)`);
 
+  // DIAG mobile (temporaire) : ce qu'on voit ecran par ecran sur un telephone
+  const ecran = async (nom) => { await pm.waitForTimeout(400); await pm.screenshot({ path: `${out}/m-${nom}.png` }); };
+  const essai = async (nom, fn) => { try { await fn(); await ecran(nom); } catch (e) { lignes.push(`NOTE diag ${nom} : ${e.message.split("\n")[0].slice(0, 150)}`); } };
+  await pm.evaluate(() => window.scrollTo(0, 0)); await ecran("01-premier-ecran");
+  for (let i = 1; i <= 4; i++) { await pm.evaluate((k) => window.scrollTo(0, k * 760), i); await ecran(`02-defile-${i}`); }
+  await pm.evaluate(() => window.scrollTo(0, 0));
+  await essai("03-nouvelle-note", () => pm.getByRole("button", { name: "Nouvelle note" }).click());
+  await essai("04-saisie-clavier", () => pm.getByLabel("Texte de la note").fill("Rappeler le fournisseur pour les tôles"));
+  await essai("05-fermer-form", () => pm.getByRole("button", { name: "Fermer" }).first().click());
+  await essai("06-note-clic", async () => { const n = lignesNotes(pm).first(); await n.scrollIntoViewIfNeeded(); await n.click({ position: { x: 60, y: 14 } }); });
+  await essai("07-note-boutons", async () => { const n = lignesNotes(pm).first(); await n.scrollIntoViewIfNeeded(); });
+  await essai("08-filtres", async () => { await pm.evaluate(() => window.scrollTo(0, 0)); await pm.getByRole("button", { name: /^Filtres/ }).click(); });
+  await pm.keyboard.press("Escape");
+  await essai("09-questions", async () => { await pm.getByRole("button", { name: /Questions Tâches/ }).click(); });
+  await essai("10-questions-bas", async () => { await pm.evaluate(() => window.scrollTo(0, 900)); });
+  await essai("11-retenir", async () => { await pm.evaluate(() => window.scrollTo(0, 0)); await pm.getByRole("button", { name: /À retenir|Retour à mes notes/ }).first().click(); });
+  const dims = await pm.evaluate(() => ({ h: document.documentElement.scrollHeight, notes: document.querySelectorAll("[data-note]").length }));
+  lignes.push(`NOTE diag hauteur page ${dims.h} px, ${dims.notes} notes`);
+
   // 9. Accessibilite, sombre, selecteur
   const axe = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa"]).analyze();
   ok(axe.violations.length === 0, `accessibilité : ${axe.violations.length} problème(s)${axe.violations.map((v) => ` [${v.id}: ${v.nodes.length} ${v.nodes[0]?.target}]`).join("")}`);
