@@ -48,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <>
               {valide && <span className="bandeau-statut ouvert" title={email}>{nom || email}</span>}
               {enAttente && <span className="bandeau-statut" title={email}>Compte en attente de validation</span>}
-              <button className="bandeau-btn" onClick={() => deconnexion()}><LogOut /> Déconnexion</button>
+              <button className="bandeau-btn" onClick={() => deconnexion()}><LogOut /> <span className="max-md:sr-only">Déconnexion</span></button>
             </>
           )}
         </>}
@@ -63,7 +63,7 @@ export function Shell({ children }: { children: ReactNode }) {
           Base de données injoignable : affichage de la copie locale du {fmtDate(horsLigne)}, en lecture seule.
         </div>
       )}
-      <main className="page flex-1 py-6">{children}</main>
+      <main className="page flex-1 py-6 max-md:py-3">{children}</main>
       <AppFooter />
     </div>
   );

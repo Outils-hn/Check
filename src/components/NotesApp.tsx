@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
-  Archive, ArchiveRestore, Check, Clock, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
+  Archive, ArchiveRestore, CalendarCheck, Check, Clock, StickyNote, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -201,6 +202,16 @@ function Carnet() {
   const glisserActif = f.vue === "actives" && f.tri === "manuel" && !f.q.trim() && f.statut === "tous";
 
   const [formOuvert, setFormOuvert] = useState(false);
+  // Telephone (moins de 768 px) : barre d'onglets en bas, bouton « + », Entree = retour a la ligne
+  const [telephone, setTelephone] = useState(false);
+  useEffect(() => {
+    try {
+      const mq = window.matchMedia("(max-width: 767px)");
+      const suivre = () => setTelephone(mq.matches);
+      suivre(); mq.addEventListener("change", suivre);
+      return () => mq.removeEventListener("change", suivre);
+    } catch { return undefined; }
+  }, []);
   const [retenir, setRetenir] = useState(false);
   const [atelier, setAtelier] = useState(false);
   const [formImages, setFormImages] = useState<{ blob: Blob; url: string }[]>([]);
@@ -302,16 +313,16 @@ function Carnet() {
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside className="lg:space-y-4 max-lg:contents">
-        <Button type="button" variant="outline" className="w-full gap-1.5 max-lg:order-1 lg:hidden" aria-expanded={formOuvert} onClick={() => setFormOuvert((o) => !o)}>
+        <Button type="button" variant="outline" className={cn("w-full gap-1.5 max-lg:order-1 lg:hidden", !formOuvert && "max-md:hidden")} aria-expanded={formOuvert} onClick={() => setFormOuvert((o) => !o)}>
           {formOuvert ? "Fermer" : <><Plus className="size-4" aria-hidden="true" />Nouvelle note</>}
         </Button>
         <section className={cn("panel p-4 max-lg:order-1", !formOuvert && "max-lg:hidden")}>
           <h2 className="card-title mb-3">Nouvelle note</h2>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); ajouter(); }}>
-            <Textarea ref={saisie} rows={3} className="resize-none" autoFocus aria-label="Texte de la note" placeholder="Écrivez votre note, Entrée pour ajouter…" value={texte}
+            <Textarea ref={saisie} rows={3} className="resize-none" autoFocus aria-label="Texte de la note" placeholder={telephone ? "Écrivez votre note…" : "Écrivez votre note, Entrée pour ajouter…"} value={texte}
               maxLength={MAX_NOTE} aria-invalid={vide || undefined} aria-describedby="aide-saisie"
               onPaste={(e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { e.preventDefault(); void joindre(f); } }}
-              onChange={(e) => { setTexte(e.target.value); if (vide) setVide(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ajouter(); } }} />
+              onChange={(e) => { setTexte(e.target.value); if (vide) setVide(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !telephone) { e.preventDefault(); ajouter(); } }} />
             <p id="aide-saisie" role={vide ? "alert" : undefined} className={cn("-mt-1 text-xs", vide ? "text-destructive" : "sr-only")}>
               {vide ? "Écrivez d'abord quelque chose à ajouter." : "Entrée pour ajouter, Maj + Entrée pour un retour à la ligne."}
             </p>
@@ -346,7 +357,7 @@ function Carnet() {
           </form>
         </section>
 
-        <div className="grid grid-cols-2 gap-2 max-lg:order-1 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-2 max-lg:order-1 max-md:hidden lg:grid-cols-1">
         <Button type="button" variant={atelier ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={atelier} onClick={() => { setAtelier((a) => !a); setRetenir(false); }}>
           <ListChecks className="size-4" aria-hidden="true" />{atelier ? "Retour à mes notes" : `Questions Tâches${nbAtelier ? ` · ${nbAtelier}` : ""}`}
         </Button>
@@ -355,7 +366,7 @@ function Carnet() {
         </Button>
         </div>
 
-        <section className="panel p-4 max-lg:order-3">
+        <section className="panel p-4 max-lg:order-3 max-md:hidden">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="card-title">Projets</h2>
             <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setProjetOuvert({ p: null, open: true })}>+ Nouveau projet</button>
@@ -378,7 +389,7 @@ function Carnet() {
           )}
         </section>
 
-        <section className="panel grid grid-cols-3 gap-2 p-3 text-center max-lg:order-4" >
+        <section className="panel grid grid-cols-3 gap-2 p-3 text-center max-lg:order-4 max-md:hidden">
           {(["todo", "in_progress", "done"] as Statut[]).map((s) => (
             <button key={s} className={cn("rounded-md border border-border p-2 hover:bg-muted", f.statut === s && "bg-muted")} onClick={() => maj({ statut: f.statut === s ? "tous" : s })} aria-pressed={f.statut === s}>
               <span className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><span className="size-2 rounded-full" style={{ background: DOT[s] }} />{LIBELLE[s]}</span>
@@ -404,21 +415,21 @@ function Carnet() {
       )}
       <section className={cn("min-w-0 space-y-4 max-lg:order-2", (retenir || atelier) && "hidden")}>
         <div className="panel flex flex-wrap items-center gap-2 p-3">
-          <div role="tablist" aria-label="Vue" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border border-border p-0.5 text-sm">
+          <div role="tablist" aria-label="Vue" className="flex max-w-full overflow-x-auto max-md:hidden whitespace-nowrap rounded-md border border-border p-0.5 text-sm">
             {([["aujourdhui", `Aujourd'hui${aujourdhui ? ` · ${aujourdhui}` : ""}`], ["actives", "Toutes"], ["archivees", "Archivées"], ["corbeille", `Corbeille${nbCorbeille ? ` · ${nbCorbeille}` : ""}`]] as [Vue, string][]).map(([v, l]) => (
               <button key={v} role="tab" aria-selected={f.vue === v} data-state={f.vue === v ? "active" : "inactive"} onClick={() => maj({ vue: v })}
                 className={cn("rounded px-2 py-2 md:py-1", f.vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>{l}</button>
             ))}
           </div>
-          <div className="relative min-w-[200px] flex-1 max-sm:basis-full">
+          <div className="relative min-w-0 flex-1 md:min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input ref={recherche} className="pl-9 pr-8" placeholder="Rechercher une note" aria-label="Rechercher une note" value={f.q} onChange={(e) => maj({ q: e.target.value })} onKeyDown={(e) => e.key === "Escape" && maj({ q: "" })} />
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-[10px] text-muted-foreground">/</kbd>
+            <Input ref={recherche} className="pl-9 pr-8" placeholder={telephone ? "Rechercher" : "Rechercher une note"} aria-label="Rechercher une note" value={f.q} onChange={(e) => maj({ q: e.target.value })} onKeyDown={(e) => e.key === "Escape" && maj({ q: "" })} />
+            <kbd className="pointer-events-none absolute right-2.5 max-md:hidden top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-[10px] text-muted-foreground">/</kbd>
           </div>
           <Popover>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="min-h-9 gap-1.5" aria-label={nbFiltres ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? "s" : ""}` : "Filtres"}>
-                <SlidersHorizontal className="size-4" aria-hidden="true" />Filtres{nbFiltres > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{nbFiltres}</span>}
+                <SlidersHorizontal className="size-4" aria-hidden="true" /><span className="max-md:sr-only">Filtres</span>{nbFiltres > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{nbFiltres}</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" collisionPadding={16} className="w-64 space-y-3">
@@ -457,18 +468,48 @@ function Carnet() {
             </PopoverContent>
           </Popover>
           <div className="ml-auto flex gap-2">
-            <Button size="sm" className="gap-1.5" onClick={() => pdf(false)}><FileDown className="size-4" /> PDF</Button>
+            <Button size="sm" className="gap-1.5 max-md:hidden" onClick={() => pdf(false)}><FileDown className="size-4" /> PDF</Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="outline" aria-label="Autres actions de la liste" title="PDF en couleurs, nettoyer"><MoreHorizontal className="size-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {telephone && <DropdownMenuItem onSelect={() => pdf(false)}><FileDown className="mr-2 size-4" aria-hidden="true" />PDF</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => pdf(true)}><Palette className="mr-2 size-4" aria-hidden="true" />PDF en couleurs</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setNettoyer(true)}><Sparkles className="mr-2 size-4" aria-hidden="true" />Nettoyer (archiver les notes réglées depuis 7 jours)</DropdownMenuItem>
+                {telephone && <>
+                  <DropdownMenuItem onSelect={() => maj({ vue: f.vue === "archivees" ? "actives" : "archivees" })}><Archive className="mr-2 size-4" aria-hidden="true" />{f.vue === "archivees" ? "Revenir aux notes" : "Notes archivées"}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => maj({ vue: f.vue === "corbeille" ? "actives" : "corbeille" })}><Trash2 className="mr-2 size-4" aria-hidden="true" />{f.vue === "corbeille" ? "Revenir aux notes" : `Corbeille${nbCorbeille ? ` · ${nbCorbeille}` : ""}`}</DropdownMenuItem>
+                </>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
+
+        {telephone && (
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Filtrer par projet" data-pastilles>
+            {[{ id: "", nom: "Tous", n: vivantes.length }, { id: PERSO, nom: "Perso", n: nbProjet(PERSO) }, ...actifs.map((p) => ({ id: p.id, nom: nomProjet(p), n: nbProjet(p.id) }))].map((x) => {
+              const actif = x.id ? f.projets.length === 1 && f.projets[0] === x.id : f.projets.length === 0;
+              return (
+                <button key={x.id || "tous"} type="button" aria-pressed={actif} onClick={(e) => (x.id ? cliqueProjet(x.id, e) : maj({ projets: [] }))}
+                  className={cn("inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm", actif ? "border-[var(--app)] bg-[var(--app)] font-medium text-white" : "border-border bg-card text-foreground")}>
+                  {x.nom}<span className={cn("text-xs tabular-nums", actif ? "text-white/80" : "text-muted-foreground")}>{x.n}</span>
+                </button>
+              );
+            })}
+            {f.projets.length === 1 && f.projets[0] !== PERSO && projetDe.get(f.projets[0]) && (
+              <button type="button" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm" onClick={() => setProjetOuvert({ p: projetDe.get(f.projets[0])!, open: true })}>
+                <Settings2 className="size-4" aria-hidden="true" />Équipe
+              </button>
+            )}
+            <button type="button" className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-3.5 text-sm text-muted-foreground" onClick={() => setProjetOuvert({ p: null, open: true })}>
+              <Plus className="size-4" aria-hidden="true" />Projet
+            </button>
+          </div>
+        )}
+        {telephone && (f.vue === "archivees" || f.vue === "corbeille") && (
+          <p className="note-check" role="status">{f.vue === "archivees" ? "Notes archivées" : "Corbeille : les notes y restent 30 jours"} · <button className="underline underline-offset-2" onClick={() => maj({ vue: "actives" })}>revenir aux notes</button></p>
+        )}
 
         {enRetard > 0 && f.vue === "actives" && (
           <p className="note-check" role="status">{enRetard} note{enRetard > 1 ? "s" : ""} en retard · <button className="underline underline-offset-2" onClick={() => maj({ tri: "echeance" })}>trier par échéance</button></p>
@@ -512,6 +553,34 @@ function Carnet() {
       <ProjetDialog open={projetOuvert.open} onOpenChange={(o) => setProjetOuvert((x) => ({ ...x, open: o }))} projet={projetOuvert.p ? projetDe.get(projetOuvert.p.id) ?? null : null}
         onCree={(id) => { setFormProjet(id); setF((x) => ({ ...x, projets: [id] })); }} />
       <RepriseDialog plan={reprise} onClose={() => setReprise(null)} />
+      {telephone && !formOuvert && !atelier && !retenir && (
+        <button type="button" aria-label="Nouvelle note" data-plus
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-[var(--app)] text-white shadow-lg active:scale-95"
+          onClick={() => {
+            // flushSync : le formulaire est affiche tout de suite, le focus reste dans le geste (clavier de l'iPhone)
+            flushSync(() => setFormOuvert(true));
+            window.scrollTo({ top: 0 });
+            saisie.current?.focus();
+          }}>
+          <Plus className="size-6" aria-hidden="true" />
+        </button>
+      )}
+      {telephone && (
+        <nav aria-label="Sections de Check" className="barre-bas fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          {([
+            ["notes", "Notes", StickyNote, 0, !atelier && !retenir && f.vue !== "aujourdhui", () => { setAtelier(false); setRetenir(false); if (f.vue === "aujourdhui") maj({ vue: "actives" }); }],
+            ["jour", "Aujourd'hui", CalendarCheck, aujourdhui, !atelier && !retenir && f.vue === "aujourdhui", () => { setAtelier(false); setRetenir(false); maj({ vue: "aujourdhui" }); }],
+            ["questions", "Questions", ListChecks, nbAtelier, atelier, () => { setAtelier(true); setRetenir(false); setFormOuvert(false); }],
+            ["retenir", "À retenir", Pin, nbRetenir, retenir, () => { setRetenir(true); setAtelier(false); setFormOuvert(false); }],
+          ] as [string, string, typeof Pin, number, boolean, () => void][]).map(([k, l, Icone, nb, actif, go]) => (
+            <button key={k} type="button" aria-current={actif ? "page" : undefined} data-onglet={k} onClick={() => { go(); window.scrollTo({ top: 0 }); }}
+              className={cn("relative flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 text-[11px]", actif ? "font-semibold text-[var(--app-ink)]" : "text-muted-foreground")}>
+              <Icone className="size-5" aria-hidden="true" />{l}
+              {nb > 0 && <span className="absolute left-1/2 top-1.5 ml-2 min-w-[1.1rem] rounded-full bg-[var(--app)] px-1 text-center text-[10px] font-semibold leading-[1.1rem] text-white">{nb}</span>}
+            </button>
+          ))}
+        </nav>
+      )}
       <Dialog open={nettoyer} onOpenChange={setNettoyer}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -597,11 +666,11 @@ function LigneNote(props: {
       onDragOver={(e) => { if (!props.glisser) return; e.preventDefault(); props.onDragOver(); }}
       onDrop={(e) => { if (!props.glisser) return; e.preventDefault(); props.onDrop(); }}
       onDragEnd={props.onDragEnd}
-      className={cn("group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3 py-2.5 text-sm md:grid-cols-[1.25rem_9rem_6.5rem_minmax(0,1fr)_9.5rem_auto] md:py-2",
+      className={cn("group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-sm md:grid-cols-[1.25rem_9rem_6.5rem_minmax(0,1fr)_9.5rem_auto] md:py-2",
         retard && "bg-[color-mix(in_oklab,var(--destructive)_5%,transparent)]", props.enGlisse && "opacity-40", props.survol && "shadow-[inset_0_2px_0_var(--app)]",
         n.flash && n.statut !== "done" && !corbeille && "flash-row")}
       ref={ligne}>
-      <span className={cn("text-muted-foreground/60", props.glisser ? "cursor-grab hover:text-foreground" : "opacity-30")} title={props.glisser ? "Glisser pour réordonner" : "Vue Toutes en tri manuel pour réordonner"} aria-hidden="true">
+      <span className={cn("text-muted-foreground/60 max-md:hidden", props.glisser ? "cursor-grab hover:text-foreground" : "opacity-30")} title={props.glisser ? "Glisser pour réordonner" : "Vue Toutes en tri manuel pour réordonner"} aria-hidden="true">
         <GripVertical className="size-3.5" />
       </span>
       <span className="min-w-0 truncate text-xs text-muted-foreground" title={props.projet}>{props.projet}</span>
@@ -609,7 +678,7 @@ function LigneNote(props: {
         title="Cliquer pour passer au statut suivant" aria-label={`Statut : ${LIBELLE[n.statut]}. Passer au suivant`}>
         <span className="size-2 rounded-full" style={{ background: DOT[n.statut] }} />{LIBELLE[n.statut]}
       </button>
-      <div className="col-span-3 min-w-0 md:col-span-1">
+      <div className="col-span-2 min-w-0 md:col-span-1">
         <p className={cn("whitespace-pre-wrap break-words", n.statut === "done" && "text-muted-foreground line-through")}><Surligne texte={n.texte} mots={props.mots} /></p>
         {reponseDe(n) && (
           <p className="mt-1 flex items-start gap-1.5 rounded-md border border-[var(--st-done)]/30 bg-[color-mix(in_oklab,var(--st-done)_8%,transparent)] px-2 py-1 text-[13px] text-foreground" data-reponse>
@@ -626,7 +695,7 @@ function LigneNote(props: {
           </p>
         )}
       </div>
-      <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-tight tabular-nums text-muted-foreground md:col-span-1 md:flex-col md:items-end md:text-xs">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-tight tabular-nums text-muted-foreground md:col-span-1 md:flex-col md:items-end md:text-xs">
         <span className="inline-flex items-center gap-1 transition-opacity md:[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100" title={`Créée le ${fmtDate(n.created_at)}`}><Clock className="size-3" aria-hidden="true" /> <span className="sr-only">Créée le </span><span className="md:hidden">{fmtCourt(n.created_at)}</span><span className="max-md:hidden">{fmtDate(n.created_at)}</span></span>
         {n.statut === "done" && n.regle_le ? (
           <span className="inline-flex items-center gap-1" style={{ color: "var(--st-done)" }}><Check className="size-3" /> Réglée le {fmtDate(n.regle_le)}</span>
