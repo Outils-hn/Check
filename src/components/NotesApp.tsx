@@ -423,13 +423,13 @@ function Carnet() {
           </div>
           <div className="relative min-w-0 flex-1 md:min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input ref={recherche} className="pl-9 pr-8" placeholder="Rechercher une note" aria-label="Rechercher une note" value={f.q} onChange={(e) => maj({ q: e.target.value })} onKeyDown={(e) => e.key === "Escape" && maj({ q: "" })} />
+            <Input ref={recherche} className="pl-9 pr-8" placeholder={telephone ? "Rechercher" : "Rechercher une note"} aria-label="Rechercher une note" value={f.q} onChange={(e) => maj({ q: e.target.value })} onKeyDown={(e) => e.key === "Escape" && maj({ q: "" })} />
             <kbd className="pointer-events-none absolute right-2.5 max-md:hidden top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-[10px] text-muted-foreground">/</kbd>
           </div>
           <Popover>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="min-h-9 gap-1.5" aria-label={nbFiltres ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? "s" : ""}` : "Filtres"}>
-                <SlidersHorizontal className="size-4" aria-hidden="true" />Filtres{nbFiltres > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{nbFiltres}</span>}
+                <SlidersHorizontal className="size-4" aria-hidden="true" /><span className="max-md:sr-only">Filtres</span>{nbFiltres > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{nbFiltres}</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" collisionPadding={16} className="w-64 space-y-3">
