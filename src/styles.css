@@ -429,3 +429,12 @@ body { border-top: 3px solid var(--app); }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* Telephone : marges reduites, place pour la barre d'onglets du bas, rendu « appli »
+   (pas d'effet elastique ni de flash gris au toucher, pas de zoom au double toucher). */
+html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (max-width: 767px) {
+  html, body { overscroll-behavior-y: none; }
+  .page { padding-left: 12px; padding-right: 12px; }
+  body:has(.barre-bas) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}

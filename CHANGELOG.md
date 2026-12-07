@@ -4,6 +4,12 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.90 — 7 décembre 2026
+
+- Nouveauté : Check est pensé pour le téléphone. Barre d'onglets en bas (Notes, Aujourd'hui, Questions, À retenir), bouton rond « + » pour noter, projets en pastilles au-dessus des notes et notes plus compactes : on en voit beaucoup plus par écran.
+- Sur téléphone : PDF, notes archivées et corbeille dans le menu « ⋯ », Entrée fait un retour à la ligne (bouton « Ajouter » pour valider), marges réduites, plus d'effet élastique.
+- L'ordinateur ne change pas.
+
 ## 3.89 — 4 décembre 2026
 
 - Nouveauté : le PDF de toutes les tâches permet de choisir les tâches à imprimer.

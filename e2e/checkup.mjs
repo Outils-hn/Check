@@ -604,6 +604,36 @@ try {
   ok(mesure.debord <= 0, `mobile : aucun débordement horizontal (${mesure.debord} px)`);
   ok(mesure.petits === 0, `mobile : boutons des notes assez grands (${mesure.petits} trop petits)`);
 
+  // Telephone (3.90) : barre d'onglets en bas, bouton « + », pastilles de projets, notes compactes
+  const ecran = async (nom) => { await pm.waitForTimeout(400); await pm.screenshot({ path: `${out}/${nom}.png` }); await detailsVisuels(pm, nom); };
+  await pm.evaluate(() => window.scrollTo(0, 0));
+  ok(await pm.locator(".barre-bas button").count() === 4, "téléphone : barre du bas avec 4 onglets");
+  const parEcran = await pm.evaluate(() => [...document.querySelectorAll("[data-note]")].filter((x) => x.getBoundingClientRect().bottom <= window.innerHeight - 64).length);
+  ok(parEcran >= 3, `téléphone : au moins 3 notes entières sur le premier écran (${parEcran})`);
+  await ecran("m1-telephone-notes");
+  const avant = await lignesNotes(pm).count();
+  await pm.locator("[data-plus]").click();
+  ok(await pm.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Texte de la note"), "téléphone : le « + » ouvre la saisie, curseur dans le texte");
+  await pm.keyboard.type("Commander les équerres"); await pm.keyboard.press("Enter"); await pm.keyboard.type("niveau 2");
+  ok((await pm.getByLabel("Texte de la note").inputValue()).includes("\n"), "téléphone : Entrée fait un retour à la ligne");
+  await ecran("m2-telephone-saisie");
+  await pm.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await pm.waitForTimeout(600);
+  ok(await lignesNotes(pm).count() === avant + 1, "téléphone : note ajoutée avec le bouton Ajouter");
+  ok(await pm.locator("[data-plus]").isVisible(), "téléphone : saisie refermée, « + » de retour");
+  await pm.locator("[data-pastilles] button", { hasText: "Chantier 1" }).click();
+  await pm.waitForTimeout(300);
+  const filtrees = await lignesNotes(pm).allTextContents();
+  ok(filtrees.length > 0 && filtrees.every((t) => t.includes("Chantier 1")), `téléphone : pastille de projet filtre la liste (${filtrees.length})`);
+  await ecran("m3-telephone-projet");
+  await pm.locator('[data-onglet="questions"]').click();
+  await pm.waitForTimeout(300);
+  ok(await pm.locator('[data-onglet="questions"]').getAttribute("aria-current") === "page" && !(await pm.locator("[data-plus]").isVisible()), "téléphone : onglet Questions");
+  await ecran("m4-telephone-questions");
+  await pm.locator('[data-onglet="notes"]').click();
+  ok(await pm.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0, "téléphone : aucun débordement horizontal après navigation");
+  ok(await p.locator(".barre-bas, [data-plus]").count() === 0, "ordinateur : pas de barre du bas ni de bouton « + »");
+
   // 9. Accessibilite, sombre, selecteur
   const axe = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa"]).analyze();
   ok(axe.violations.length === 0, `accessibilité : ${axe.violations.length} problème(s)${axe.violations.map((v) => ` [${v.id}: ${v.nodes.length} ${v.nodes[0]?.target}]`).join("")}`);
