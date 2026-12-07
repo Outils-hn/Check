@@ -611,7 +611,7 @@ try {
   const parEcran = await pm.evaluate(() => [...document.querySelectorAll("[data-note]")].filter((x) => x.getBoundingClientRect().bottom <= window.innerHeight - 64).length);
   ok(parEcran >= 3, `téléphone : au moins 3 notes entières sur le premier écran (${parEcran})`);
   await ecran("m1-telephone-notes");
-  const avant = await lignesNotes(pm).count();
+  const nbAvant = await lignesNotes(pm).count();
   await pm.locator("[data-plus]").click();
   ok(await pm.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Texte de la note"), "téléphone : le « + » ouvre la saisie, curseur dans le texte");
   await pm.keyboard.type("Commander les équerres"); await pm.keyboard.press("Enter"); await pm.keyboard.type("niveau 2");
@@ -619,7 +619,7 @@ try {
   await ecran("m2-telephone-saisie");
   await pm.getByRole("button", { name: "Ajouter", exact: true }).click();
   await pm.waitForTimeout(600);
-  ok(await lignesNotes(pm).count() === avant + 1, "téléphone : note ajoutée avec le bouton Ajouter");
+  ok(await lignesNotes(pm).count() === nbAvant + 1, "téléphone : note ajoutée avec le bouton Ajouter");
   ok(await pm.locator("[data-plus]").isVisible(), "téléphone : saisie refermée, « + » de retour");
   await pm.locator("[data-pastilles] button", { hasText: "Chantier 1" }).click();
   await pm.waitForTimeout(300);
