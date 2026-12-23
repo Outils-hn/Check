@@ -21,7 +21,7 @@ const ALICE = COMPTES["alice@exemple.ch"].id, BOB = COMPTES["bob@exemple.ch"].id
 const parId = (id) => Object.entries(COMPTES).find(([, c]) => c.id === id);
 
 // ---- Base simulee ----
-const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_astuces: [], check_notes_histo: [] };
+const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_astuces: [], check_infos: [], check_notes_histo: [] };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC", "base64");
 const fichiers = [];
 let n = 0;
@@ -394,6 +394,45 @@ try {
   await p.getByRole("button", { name: "Supprimer", exact: true }).click(); await p.waitForTimeout(400);
   ok((await p.locator("[data-astuce]", { hasText: "Dessiner d'abord" }).count()) === 0, "« Astuces » : l'auteur supprime son astuce");
   await p.getByRole("button", { name: "Retour à mes notes" }).click();
+  // « Fiche projet » : visible quand un seul projet est choisi, modifiable par toute l'equipe
+  etape = "fiche projet";
+  const projetCote = (q) => q.locator("aside li button[aria-pressed]", { hasText: "Chantier 1" });
+  ok((await p.locator('section[aria-label="Fiche projet"]').count()) === 0, "« Fiche projet » : absente tant qu'aucun projet n'est choisi");
+  await projetCote(p).click();
+  const zf = p.locator('section[aria-label="Fiche projet"]');
+  await zf.getByRole("button", { name: "Remplir la fiche" }).click();
+  await zf.getByLabel("Adresse", { exact: true }).fill("Rue de l'Exemple 12, 1000 Lausanne");
+  await zf.getByLabel("Resp. montage", { exact: true }).fill("Marc Dubois · 079 000 00 00");
+  await zf.getByLabel("Isolant", { exact: true }).fill("Laine de verre 160 mm, partout");
+  await zf.getByLabel("Teinte", { exact: true }).fill("RAL 7016 mat");
+  await zf.getByLabel("Visserie", { exact: true }).fill("Inox A4");
+  await shot(p, "08d-fiche-modification");
+  await zf.getByRole("button", { name: "Enregistrer la fiche" }).click(); await p.waitForTimeout(600);
+  ok(etat.check_infos.length === 5, `« Fiche projet » : seules les lignes remplies sont enregistrées (${etat.check_infos.length})`);
+  ok(/google\.com\/maps/.test(await zf.getByRole("link", { name: /Rue de l'Exemple/ }).getAttribute("href")), "« Fiche projet » : l'adresse ouvre la carte");
+  ok((await zf.getByRole("link", { name: "079 000 00 00" }).getAttribute("href")) === "tel:0790000000", "« Fiche projet » : le téléphone est cliquable");
+  await projetCote(p2).click();
+  const zf2 = p2.locator('section[aria-label="Fiche projet"]');
+  await zf2.getByText("RAL 7016 mat").waitFor({ timeout: 4000 }).catch(() => {});
+  ok(await zf2.getByText("RAL 7016 mat").isVisible(), "« Fiche projet » : Bob, dans l'équipe, voit la fiche");
+  await zf2.getByRole("button", { name: "Modifier la fiche" }).click();
+  await zf2.locator('[aria-label="Nom du thème"]').evaluateAll((l) => l.findIndex((x) => x.value === "Finitions")).then((i) => zf2.getByLabel("Nom du thème").nth(i).fill("Couleurs"));
+  await zf2.getByLabel("Visserie", { exact: true }).fill("");
+  await zf2.getByRole("button", { name: "Enregistrer la fiche" }).click(); await p2.waitForTimeout(600);
+  ok(await zf2.getByRole("heading", { name: "Couleurs" }).isVisible(), "« Fiche projet » : thème renommé par Bob");
+  ok(etat.check_infos.length === 4 && etat.check_infos.find((x) => x.libelle === "Teinte").modifie_par === BOB && etat.check_infos.find((x) => x.libelle === "Isolant").modifie_par === ALICE, "« Fiche projet » : ligne vidée supprimée, auteur mis à jour seulement sur ce qui change");
+  await zf2.getByRole("button", { name: "Replier" }).click();
+  ok(!(await zf2.getByText("RAL 7016 mat").count()), "« Fiche projet » : repliable");
+  await zf2.getByRole("button", { name: "Déplier" }).click();
+  // Beaucoup d'infos : hauteur limitee, « Tout afficher »
+  for (let i = 0; i < 26; i++) etat.check_infos.push({ id: uid(), projet_id: etat.check_infos[0].projet_id, groupe: "technique", theme: ["Fixations", "Étanchéité", "Vitrages"][i % 3], libelle: `Réglage ${i + 1}`, valeur: "Valeur d'exemple assez longue pour la fiche", ordre: 50 + i, modifie_par: ALICE, updated_at: new Date().toISOString() });
+  await projetCote(p).click(); await projetCote(p).click();
+  await zf.getByRole("button", { name: "Tout afficher" }).waitFor({ timeout: 4000 }).catch(() => {});
+  ok(await zf.getByRole("button", { name: "Tout afficher" }).isVisible(), "« Fiche projet » : longue fiche limitée en hauteur");
+  ok(!(await zf.getByText("Invalid Date").count()), "« Fiche projet » : date de modification valide");
+  await shot(p, "08e-fiche-projet");
+  etat.check_infos = etat.check_infos.filter((x) => !x.libelle.startsWith("Réglage"));
+  await projetCote(p).click(); await projetCote(p2).click(); await p.waitForTimeout(300);
   // « Questions Tâches » : questions par tache, PDF a emporter, reponse saisie, repli, suppression de la tache
   etape = "questions taches";
   await p.getByRole("button", { name: /^Questions Tâches/ }).click();
@@ -570,6 +609,7 @@ try {
   await p.getByRole("dialog").getByRole("button", { name: "Supprimer la tâche" }).click(); await p.waitForTimeout(1000);
   ok(etat.check_notes.filter((x) => x.atelier).length === 0, "toutes les questions supprimées");
   await p.getByRole("button", { name: "Retour à mes notes" }).click();
+  fichiers.length = 0; // le fichier de l'astuce ne compte pas ici
   // Images : photo jointe à la création, compressée puis envoyée ; retirée avec la note supprimée
   await p.locator("textarea").first().fill("Note avec photo");
   await p.locator("[data-fichier-form]").setInputFiles({ name: "capture.png", mimeType: "image/png", buffer: PNG });

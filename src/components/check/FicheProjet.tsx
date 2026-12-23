@@ -1,0 +1,155 @@
+import { Fragment, useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Pencil, Plus, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useFiche } from "@/lib/fiche";
+import { TITRES, VALEUR_MAX, brouillonDe, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
+import type { Brouillon, Groupe, Info, Ligne } from "@/lib/fiche-liste";
+import type { Compte } from "@/lib/notes";
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "numeric", month: "short", year: "numeric" });
+const CLE = "check:fiche-repliee";
+const HAUTEUR_MAX = 420; // px : au-dela, « Tout afficher » pour garder les notes visibles
+
+function Valeur({ i }: { i: Info }) {
+  return <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{morceaux(i).map((m, k) => m.href
+    ? <a key={k} href={m.href} target={m.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="text-[var(--app-ink)] underline-offset-2 hover:underline">{m.texte}</a>
+    : <Fragment key={k}>{m.texte}</Fragment>)}</span>;
+}
+
+/** « Fiche projet » en haut des notes d'un projet : chantier, contacts, choix techniques par theme. */
+export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: string; nom: string; comptes: Compte[]; telephone: boolean }) {
+  const { infos, chargement, erreur, absente, enregistrer } = useFiche(projetId);
+  // Repliee ou non : retenu sur cet appareil ; au telephone, repliee par defaut (les notes d'abord)
+  const [repliee, setRepliee] = useState(() => { try { const v = localStorage.getItem(CLE); return v ? v === "1" : telephone; } catch { return telephone; } });
+  const [edition, setEdition] = useState<{ avant: Info[]; b: Brouillon } | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [toutVoir, setToutVoir] = useState(false);
+  const [deborde, setDeborde] = useState(false);
+  const corps = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const e = corps.current;
+    if (!e) return;
+    const o = new ResizeObserver(() => setDeborde(e.offsetHeight > HAUTEUR_MAX + 24));
+    o.observe(e);
+    return () => o.disconnect();
+  }, [repliee, edition, infos.length]);
+
+  const nomDe = (id: string | null) => comptes.find((c) => c.id === id)?.nom ?? "un collègue";
+  const signature = (i: Info) => `Modifié par ${nomDe(i.modifie_par)}, ${fmtDate(i.updated_at)}`;
+  const basculer = () => { setRepliee((r) => { try { localStorage.setItem(CLE, r ? "0" : "1"); } catch { /* stockage bloque */ } return !r; }); };
+  const modifier = () => { setEdition({ avant: infos, b: brouillonDe(infos) }); if (repliee) basculer(); };
+
+  if (absente) return <p className="note-check" role="status">La « Fiche projet » n'est pas encore activée : le script SQL « check-infos.sql » doit être lancé une fois dans Supabase.</p>;
+  if (chargement || erreur) return null;
+
+  const titre = <h2 className="card-title min-w-0 truncate">Fiche projet · {nom}</h2>;
+
+  if (edition) {
+    const { b } = edition;
+    const maj = (n: Partial<Brouillon>) => setEdition({ ...edition, b: { ...b, ...n } });
+    const changer = (cle: string, c: Partial<Ligne>) => maj({ lignes: b.lignes.map((l) => (l.cle === cle ? { ...l, ...c } : l)) });
+    const ajouter = (groupe: Groupe, theme = "") => maj({ lignes: [...b.lignes, { cle: crypto.randomUUID(), id: null, groupe, theme, libelle: "", valeur: "" }] });
+    const valider = async () => { setEnvoi(true); const ok = await enregistrer(edition.avant, b); setEnvoi(false); if (ok) setEdition(null); };
+    const champs = (groupe: Groupe, theme = "") => (
+      <div className="space-y-2">
+        {b.lignes.filter((l) => l.groupe === groupe && l.theme === theme).map((l) => (
+          <div key={l.cle} className="flex gap-1.5" data-ligne-fiche>
+            <Input className="h-9 w-[38%] shrink-0 text-muted-foreground" value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
+            <Input className="h-9 min-w-0 flex-1" value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
+            <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0 text-muted-foreground" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></Button>
+          </div>
+        ))}
+        <Button type="button" size="sm" variant="ghost" className="gap-1 text-muted-foreground" onClick={() => ajouter(groupe, theme)}><Plus className="size-3.5" aria-hidden="true" />Ajouter une info</Button>
+      </div>
+    );
+    return (
+      <section className="panel p-4" aria-label="Fiche projet">
+        <form onSubmit={(e) => { e.preventDefault(); void valider(); }}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            {titre}
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setEdition(null)}>Annuler</Button>
+              <Button type="submit" size="sm" disabled={envoi}>Enregistrer la fiche</Button>
+            </div>
+          </div>
+          <p className="mb-4 text-xs text-muted-foreground">Tout se modifie, libellés et noms de thèmes compris. Les lignes laissées vides ne s'affichent pas.</p>
+          <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
+            {(["chantier", "contacts"] as const).map((g) => <div key={g}><h3 className="mb-2 border-b border-border pb-1.5 text-sm font-semibold">{TITRES[g]}</h3>{champs(g)}</div>)}
+          </div>
+          <h3 className="mb-3 mt-5 border-b border-border pb-1.5 text-sm font-semibold">{TITRES.technique}</h3>
+          <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
+            {b.themes.map((t) => (
+              <div key={t.cle} data-theme-fiche>
+                <Input className="mb-2 h-9 font-semibold" value={t.nom} maxLength={40} placeholder="Nom du thème (ex. Vitrages)" aria-label="Nom du thème" onChange={(e) => maj({ themes: b.themes.map((x) => (x.cle === t.cle ? { ...x, nom: e.target.value } : x)) })} />
+                {champs("technique", t.cle)}
+              </div>
+            ))}
+          </div>
+          <Button type="button" size="sm" variant="outline" className="mt-4 gap-1" onClick={() => {
+            const cle = crypto.randomUUID();
+            maj({ themes: [...b.themes, { cle, nom: "" }], lignes: [...b.lignes, { cle: crypto.randomUUID(), id: null, groupe: "technique", theme: cle, libelle: "", valeur: "" }] });
+          }}><Plus className="size-3.5" aria-hidden="true" />Ajouter un thème</Button>
+        </form>
+      </section>
+    );
+  }
+
+  if (!infos.length) {
+    return (
+      <section className="panel flex flex-wrap items-center justify-between gap-2 p-3 pl-4" aria-label="Fiche projet">
+        <p className="min-w-0 text-sm text-muted-foreground">Adresse, contacts, isolant, teintes… gardez ici l'essentiel de ce projet.</p>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={modifier}><Pencil className="size-3.5" aria-hidden="true" />Remplir la fiche</Button>
+      </section>
+    );
+  }
+
+  const d = derniere(infos);
+  const gauche = (["chantier", "contacts"] as const).map((g) => ({ g, l: parTheme(infos, g).flatMap((t) => t.infos) })).filter((x) => x.l.length);
+  const technique = parTheme(infos, "technique");
+  return (
+    <section className="panel p-4" aria-label="Fiche projet" data-fiche>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {titre}
+        <div className="flex items-center gap-2">
+          {d && <span className="text-xs text-muted-foreground max-md:hidden">{signature(d)}</span>}
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={modifier}><Pencil className="size-3.5" aria-hidden="true" />Modifier la fiche</Button>
+          <Button size="sm" variant="ghost" className="gap-1" aria-expanded={!repliee} onClick={basculer}>{repliee ? "Déplier" : "Replier"}{repliee ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronUp className="size-4" aria-hidden="true" />}</Button>
+        </div>
+      </div>
+      {!repliee && (
+        <>
+          <div className={cn("relative mt-3", deborde && !toutVoir && "overflow-hidden")} style={deborde && !toutVoir ? { maxHeight: HAUTEUR_MAX } : undefined}>
+            <div ref={corps} className={cn("grid gap-x-8 gap-y-4 text-sm", gauche.length > 0 && technique.length > 0 && "lg:grid-cols-[250px_minmax(0,1fr)]")}>
+              {gauche.length > 0 && (
+                <div className={cn("grid content-start gap-x-8 gap-y-4", !technique.length && "md:grid-cols-2")}>
+                  {gauche.map(({ g, l }) => (
+                    <div key={g}>
+                      <h3 className="mb-2 border-b border-border pb-1.5 font-semibold">{TITRES[g]}</h3>
+                      <dl className="space-y-2">{l.map((i) => <div key={i.id} title={signature(i)}><dt className="text-xs text-muted-foreground">{i.libelle}</dt><dd><Valeur i={i} /></dd></div>)}</dl>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {technique.length > 0 && (
+                <div className="min-w-0">
+                  <h3 className="mb-2 border-b border-border pb-1.5 font-semibold">{TITRES.technique}</h3>
+                  <div className="gap-x-8 xl:columns-2">
+                    {technique.map((t) => (
+                      <div key={t.theme} className="mb-4 break-inside-avoid">
+                        <h4 className="mb-1 text-[13px] font-semibold text-[var(--app-ink)]">{t.theme || "Divers"}</h4>
+                        <dl>{t.infos.map((i) => <div key={i.id} title={signature(i)} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2.5 py-1"><dt className="pt-px text-[13px] text-muted-foreground [overflow-wrap:anywhere]">{i.libelle}</dt><dd><Valeur i={i} /></dd></div>)}</dl>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          {deborde && <Button size="sm" variant="ghost" className="mt-2 w-full border-t border-border" onClick={() => setToutVoir((v) => !v)}>{toutVoir ? "Réduire" : "Tout afficher"}</Button>}
+        </>
+      )}
+    </section>
+  );
+}

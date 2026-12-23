@@ -24,6 +24,7 @@ import { Miniatures } from "@/components/check/Miniatures";
 import { MAX_IMAGES, chargerImagesPdf, compresser } from "@/lib/images";
 import { Retenir } from "@/components/check/Retenir";
 import { Astuces } from "@/components/check/Astuces";
+import { FicheProjet } from "@/components/check/FicheProjet";
 import { Atelier } from "@/components/check/Atelier";
 import { ChampNom } from "@/components/check/ChampNom";
 import { Surligne } from "@/components/check/Surligne";
@@ -516,6 +517,11 @@ function Carnet() {
         )}
         {telephone && (f.vue === "archivees" || f.vue === "corbeille") && (
           <p className="note-check" role="status">{f.vue === "archivees" ? "Notes archivées" : "Corbeille : les notes y restent 30 jours"} · <button className="underline underline-offset-2" onClick={() => maj({ vue: "actives" })}>revenir aux notes</button></p>
+        )}
+
+        {/* Un seul projet choisi : sa fiche au-dessus des notes (key : chaque projet a son propre brouillon) */}
+        {f.vue === "actives" && !f.q.trim() && f.projets.length === 1 && f.projets[0] !== PERSO && projetDe.get(f.projets[0]) && (
+          <FicheProjet key={f.projets[0]} projetId={f.projets[0]} nom={nomDe(f.projets[0])} comptes={comptes} telephone={telephone} />
         )}
 
         {enRetard > 0 && f.vue === "actives" && (
