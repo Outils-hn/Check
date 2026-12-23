@@ -14,7 +14,7 @@ import { compresserVideo, DUREE_SOURCE_MAX, DUREE_VIDEO_MAX } from "@/lib/video"
 import type { Compte } from "@/lib/notes";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "2-digit", month: "short", year: "numeric" });
-type Prete = { blob: Blob; type: "image" | "video"; ext: string; apercu: string; vitesse?: number };
+type Prete = { blob: Blob; type: "image" | "video"; ext: string; apercu: string; vitesse?: number; original?: boolean };
 
 /** Page « Astuces AutoCAD » : cartes avec commande (facultative), capture ou courte video, filtrees par sujet. */
 export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
@@ -42,8 +42,8 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
     retirerMedia(); setPrep(0);
     try {
       if (f.type.startsWith("video/")) {
-        const { blob, vitesse } = await compresserVideo(f, setPrep);
-        setMedia({ blob, type: "video", ext: "webm", apercu: URL.createObjectURL(blob), vitesse });
+        const { blob, vitesse, original } = await compresserVideo(f, setPrep);
+        setMedia({ blob, type: "video", ext: blob.type === "video/mp4" ? "mp4" : "webm", apercu: URL.createObjectURL(blob), vitesse, original });
       } else if (f.type.startsWith("image/")) {
         const blob = await compresser(f);
         setMedia({ blob, type: "image", ext: extension(blob), apercu: URL.createObjectURL(blob) });
@@ -89,13 +89,13 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                 <ImagePlus className="size-4" aria-hidden="true" />{media ? "Changer le fichier" : "Capture ou vidéo"}
               </Button>
               {prep !== null && <span className="text-sm text-muted-foreground" role="status">Préparation… {Math.round(prep * 100)} %</span>}
-              {media && prep === null && <span className="text-xs text-muted-foreground">{(media.blob.size / 1024).toFixed(0)} Ko, compressé{media.vitesse && media.vitesse > 1.05 ? `, accéléré ×${media.vitesse.toLocaleString("fr-CH", { maximumFractionDigits: 1 })}` : ""}</span>}
+              {media && prep === null && <span className="text-xs text-muted-foreground">{(media.blob.size / 1024).toFixed(0)} Ko, {media.original ? "qualité d'origine" : "compressé"}{media.vitesse && media.vitesse > 1.05 ? `, accéléré ×${media.vitesse.toLocaleString("fr-CH", { maximumFractionDigits: 1 })}` : ""}</span>}
               <span className="ml-auto flex gap-2">
                 <Button variant="ghost" onClick={() => { setOuvert(false); retirerMedia(); }}>Annuler</Button>
                 <Button onClick={() => void envoyer()} disabled={!titre.trim() || envoi || prep !== null}>Ajouter</Button>
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">Vidéo sans son, {DUREE_SOURCE_MAX} secondes au plus. Au-delà de {DUREE_VIDEO_MAX} s, elle est accélérée. Garde cet onglet affiché pendant la préparation.</p>
+            <p className="text-xs text-muted-foreground">Vidéo de {DUREE_VIDEO_MAX} s et 15 Mo au plus : envoyée telle quelle (coupe le micro). Jusqu'à {DUREE_SOURCE_MAX} s : accélérée et recompressée. Garde cet onglet affiché pendant la préparation.</p>
             {media && (
               <div className="relative w-full max-w-sm overflow-hidden rounded-md border">
                 {media.type === "video" ? <video src={media.apercu} muted loop autoPlay playsInline className="w-full" /> : <img src={media.apercu} alt="Aperçu" className="w-full" />}
@@ -159,7 +159,8 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                       src ? (
                         <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-muted" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
                           {a.media_type === "video"
-                            ? <video src={src} muted loop autoPlay playsInline preload="metadata" className="w-full" />
+                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="w-full"
+                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
                             : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="w-full" />}
                           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
                         </button>

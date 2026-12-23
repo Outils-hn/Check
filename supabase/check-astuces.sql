@@ -3,7 +3,7 @@
 -- Relancer le script ne casse rien. Chacun ajoute ; seul l'auteur modifie ou supprime sa propre astuce.
 --
 -- Les images (WebP) et videos (WebM, 20 s au plus, sans son) sont compressees dans le navigateur avant l'envoi.
--- Stockage PRIVE (6 Mo au plus par fichier) : l'appli affiche les fichiers par des liens temporaires.
+-- Stockage PRIVE (15 Mo au plus par fichier) : l'appli affiche les fichiers par des liens temporaires.
 
 create table if not exists public.check_astuces (
   id uuid primary key default gen_random_uuid(),
@@ -45,8 +45,8 @@ end $$;
 
 -- Stockage prive. Les fichiers sont ranges dans un dossier portant l'identifiant de l'auteur : « <auteur>/<fichier> ».
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('check-astuces', 'check-astuces', false, 6291456, array['image/webp', 'image/jpeg', 'image/png', 'video/webm', 'video/mp4'])
-on conflict (id) do update set public = false, file_size_limit = 6291456,
+values ('check-astuces', 'check-astuces', false, 15728640, array['image/webp', 'image/jpeg', 'image/png', 'video/webm', 'video/mp4'])
+on conflict (id) do update set public = false, file_size_limit = 15728640,
   allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png', 'video/webm', 'video/mp4'];
 
 drop policy if exists "astuces fichiers lecture" on storage.objects;
