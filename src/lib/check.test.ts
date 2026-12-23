@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destDe, estRappel, etiquetteDest, filtrerDest, groupesAtelier, nbQuestionsAtelier, joursRetard, PERSO, aNettoyer, pourAujourdhui, projetDepuisTexte, type Projet, reponseDe, etatEcheance, filtrer, nomProjet, ordreApres, ordreAvant, ordreEnQueue, ordreEnTete, suivant, type Filtres, type Note } from "./notes";
 import { filtrerAstuces, sujetsAstuces, type Astuce } from "./astuces-liste";
-import { brouillonDe, differences, morceaux, parTheme, type Info } from "./fiche-liste";
+import { brouillonDe, chercherFiches, differences, morceaux, parTheme, type Info } from "./fiche-liste";
 import { dimensionsVideo, gardeOriginale, vitesseVideo } from "./video";
 import { choixParDefaut, exporter, lireAnciennes, planImport } from "./reprise";
 
@@ -281,6 +281,17 @@ describe("fiche projet", () => {
     expect(d.modifs).toEqual([{ id: "b", c: { theme: "Couleurs" } }, { id: "d", c: { theme: "Couleurs" } }]);
     expect(d.suppressions).toEqual(["a"]);
     expect(d.ajouts).toEqual([{ groupe: "chantier", theme: "", libelle: "Accès", valeur: "Par la cour", ordre: 5 }]);
+  });
+  it("fiche technique liee : enregistree, puis retiree ; rien d'ecrit si elle ne change pas", () => {
+    const b = brouillonDe(infos);
+    b.lignes = b.lignes.map((l) => (l.id === "c" ? { ...l, fiche: { id: "x1", nom: "Laine X" } } : l));
+    expect(differences(infos, b).modifs).toEqual([{ id: "c", c: { fiche_id: "x1", fiche_nom: "Laine X" } }]);
+    const liees = infos.map((x) => (x.id === "c" ? { ...x, fiche_id: "x1", fiche_nom: "Laine X" } : x));
+    expect(differences(liees, brouillonDe(liees)).modifs).toEqual([]);
+    const b2 = brouillonDe(liees);
+    b2.lignes = b2.lignes.map((l) => ({ ...l, fiche: null }));
+    expect(differences(liees, b2).modifs).toEqual([{ id: "c", c: { fiche_id: null, fiche_nom: null } }]);
+    expect(chercherFiches([{ id: "1", name: "Membrane EPDM", supplier: "Würth", category: "Étanchéité" }], "etancheite epdm")).toHaveLength(1);
   });
   it("liens : adresse, telephone et e-mail, jamais dans les choix techniques", () => {
     expect(morceaux(infos[0])[0].href).toContain("google.com/maps");

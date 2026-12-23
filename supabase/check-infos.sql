@@ -13,6 +13,9 @@ create table if not exists public.check_infos (
   modifie_par uuid default auth.uid() references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+-- Check 3.104 : fiche technique d'Index liee a une info (identifiant et nom de la fiche, facultatif)
+alter table public.check_infos add column if not exists fiche_id text check (fiche_id is null or length(fiche_id) <= 60);
+alter table public.check_infos add column if not exists fiche_nom text check (fiche_nom is null or length(fiche_nom) <= 300);
 create index if not exists check_infos_projet on public.check_infos (projet_id);
 
 alter table public.check_infos enable row level security;

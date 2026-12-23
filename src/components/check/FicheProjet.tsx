@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Pencil, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, FilePlus2, FileText, Pencil, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useFiche } from "@/lib/fiche";
-import { TITRES, VALEUR_MAX, brouillonDe, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
-import type { Brouillon, Groupe, Info, Ligne } from "@/lib/fiche-liste";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { lienFiche, useFiche, useFichesIndex } from "@/lib/fiche";
+import { TITRES, VALEUR_MAX, brouillonDe, chercherFiches, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
+import type { Brouillon, FicheRef, Groupe, Info, Ligne } from "@/lib/fiche-liste";
 import type { Compte } from "@/lib/notes";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "numeric", month: "short", year: "numeric" });
@@ -17,7 +18,46 @@ const CASE = "h-11 min-w-0 rounded-none bg-transparent px-3 text-base outline-no
 function Valeur({ i }: { i: Info }) {
   return <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{morceaux(i).map((m, k) => m.href
     ? <a key={k} href={m.href} target={m.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="text-[var(--app-ink)] underline-offset-2 hover:underline">{m.texte}</a>
-    : <Fragment key={k}>{m.texte}</Fragment>)}</span>;
+    : <Fragment key={k}>{m.texte}</Fragment>)}
+    {i.fiche_id && <a href={lienFiche(i.fiche_id)} target="_blank" rel="noreferrer" title={`Fiche technique : ${i.fiche_nom || "ouvrir dans Index"}`} aria-label={`Ouvrir la fiche technique ${i.fiche_nom ?? ""}`}
+      className="ml-1.5 inline-flex rounded p-0.5 align-[-3px] text-[var(--app-ink)] hover:bg-muted max-md:p-2"><FileText className="size-4" aria-hidden="true" /></a>}</span>;
+}
+
+/** Petite icone de fin de ligne : lie (ou retire) une fiche technique d'Index. */
+function LierFiche({ libelle, fiche, onChange }: { libelle: string; fiche: FicheRef | null; onChange: (f: FicheRef | null) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [q, setQ] = useState("");
+  const { fiches, chargement, erreur } = useFichesIndex(ouvert);
+  const res = chercherFiches(fiches, q);
+  const choisir = (f: FicheRef | null) => { onChange(f); setOuvert(false); setQ(""); };
+  return (
+    <Popover open={ouvert} onOpenChange={setOuvert}>
+      <PopoverTrigger asChild>
+        <button type="button" title={fiche ? `Fiche liée : ${fiche.nom}` : "Lier une fiche technique d'Index"} aria-label={`${fiche ? "Changer" : "Lier"} la fiche technique de « ${libelle || "cette ligne"} »`}
+          className={cn("inline-flex w-10 shrink-0 items-center justify-center hover:bg-muted md:w-9", fiche ? "text-[var(--app-ink)]" : "text-muted-foreground/70 hover:text-foreground")}>
+          {fiche ? <FileText className="size-4" aria-hidden="true" /> : <FilePlus2 className="size-4" aria-hidden="true" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={16} className="w-80 p-2">
+        {fiche && (
+          <div className="mb-2 flex items-center gap-2 border-b border-border px-1 pb-2 text-sm">
+            <span className="min-w-0 flex-1 truncate font-medium">{fiche.nom}</span>
+            <button type="button" className="shrink-0 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => choisir(null)}>Retirer le lien</button>
+          </div>
+        )}
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans Index…" aria-label="Rechercher une fiche dans Index"
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (res[0]) choisir({ id: res[0].id, nom: res[0].name }); } }}
+          className="mb-1 h-10 w-full rounded-md border border-border bg-background px-2.5 text-base outline-none focus:border-foreground md:h-9 md:text-sm" />
+        {erreur ? <p className="px-1 py-2 text-xs text-muted-foreground">Index injoignable pour le moment.</p>
+          : chargement ? <p className="px-1 py-2 text-xs text-muted-foreground">Chargement…</p>
+          : !res.length ? <p className="px-1 py-2 text-xs text-muted-foreground">Aucune fiche trouvée.</p>
+          : <ul className="max-h-64 overflow-y-auto">{res.map((f) => (
+              <li key={f.id}><button type="button" onClick={() => choisir({ id: f.id, nom: f.name })} className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted">
+                <span className="block truncate">{f.name}</span><span className="block truncate text-xs text-muted-foreground">{[f.supplier, f.category].filter(Boolean).join(" · ")}</span>
+              </button></li>))}</ul>}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** « Fiche projet » en haut des notes d'un projet : chantier, contacts, choix techniques par theme. */
@@ -61,6 +101,8 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
           <div key={l.cle} className="flex border-b border-border" data-ligne-fiche>
             <input className={cn(CASE, "w-[36%] shrink-0 border-r border-border bg-muted/60 text-muted-foreground")} value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
             <input className={cn(CASE, "flex-1 font-medium")} value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
+            {/* Fiche choisie sur une ligne vide : son nom sert de valeur */}
+            {groupe === "technique" && <LierFiche libelle={l.libelle} fiche={l.fiche ?? null} onChange={(fiche) => changer(l.cle, { fiche, ...(fiche && !l.valeur.trim() ? { valeur: fiche.nom.slice(0, VALEUR_MAX) } : {}) })} />}
             <button type="button" className="inline-flex w-10 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground md:w-9" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></button>
           </div>
         ))}

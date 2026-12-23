@@ -6,7 +6,8 @@ Chaque version qui change quelque chose de visible pour l'équipe a une puce « 
 
 ## 3.104 — 23 décembre 2026
 
-- Nouveauté : la fiche projet se remplit comme un tableau.
+- Nouveauté : la fiche projet se remplit comme un tableau, et une petite icône permet de lier une fiche technique d'Index à un choix technique.
+- Il faut lancer une fois les deux lignes SQL des fiches liées dans Supabase.
 
 ## 3.103 — 23 décembre 2026
 
