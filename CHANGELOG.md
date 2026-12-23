@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.98 — 23 décembre 2026
+
+- Nouveauté : une astuce ouverte en grand n'a plus de bandes claires sur les côtés, elles prennent la couleur du fond d'AutoCAD.
+
 ## 3.97 — 23 décembre 2026
 
 - Nouveauté : toutes les captures et vidéos des astuces ont le même format, sans être rognées.
