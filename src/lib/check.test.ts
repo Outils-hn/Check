@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destDe, estRappel, etiquetteDest, filtrerDest, groupesAtelier, nbQuestionsAtelier, joursRetard, PERSO, aNettoyer, pourAujourdhui, projetDepuisTexte, type Projet, reponseDe, etatEcheance, filtrer, nomProjet, ordreApres, ordreAvant, ordreEnQueue, ordreEnTete, suivant, type Filtres, type Note } from "./notes";
 import { filtrerAstuces, sujetsAstuces, type Astuce } from "./astuces-liste";
+import { brouillonDe, differences, morceaux, parTheme, type Info } from "./fiche-liste";
 import { dimensionsVideo, gardeOriginale, vitesseVideo } from "./video";
 import { choixParDefaut, exporter, lireAnciennes, planImport } from "./reprise";
 
@@ -260,5 +261,31 @@ describe("astuces AutoCAD", () => {
     expect(dimensionsVideo(2560, 1440)).toEqual({ w: 1920, h: 1080 });
     expect(dimensionsVideo(600, 401)).toEqual({ w: 600, h: 402 });
     expect(dimensionsVideo(2160, 3840)).toEqual({ w: 1080, h: 1920 });
+  });
+});
+
+describe("fiche projet", () => {
+  const i = (id: string, groupe: Info["groupe"], theme: string, libelle: string, valeur: string, ordre: number): Info => ({ id, projet_id: "p", groupe, theme, libelle, valeur, ordre, modifie_par: "u", updated_at: "2026-12-23T08:00:00Z" });
+  const infos = [i("a", "chantier", "", "Adresse", "Rue de l'Exemple 12", 1), i("b", "technique", "Finitions", "Teinte", "RAL 7016", 2), i("c", "technique", "Isolation", "Isolant", "160 mm", 3), i("d", "technique", "Finitions", "Joint", "10 mm", 4)];
+  it("regroupe par theme, dans l'ordre d'ajout", () => {
+    expect(parTheme(infos, "technique").map((t) => [t.theme, t.infos.map((x) => x.id)])).toEqual([["Finitions", ["b", "d"]], ["Isolation", ["c"]]]);
+  });
+  it("rien de modifie : rien a enregistrer (les lignes proposees vides sont ignorees)", () => {
+    expect(differences(infos, brouillonDe(infos))).toEqual({ ajouts: [], modifs: [], suppressions: [] });
+  });
+  it("renommer un theme change toutes ses lignes ; vider une valeur supprime la ligne ; remplir une proposition l'ajoute", () => {
+    const b = brouillonDe(infos);
+    b.themes = b.themes.map((t) => (t.nom === "Finitions" ? { ...t, nom: "Couleurs" } : t));
+    b.lignes = b.lignes.map((l) => (l.id === "a" ? { ...l, valeur: "  " } : l.libelle === "Accès" ? { ...l, valeur: "Par la cour" } : l));
+    const d = differences(infos, b);
+    expect(d.modifs).toEqual([{ id: "b", c: { theme: "Couleurs" } }, { id: "d", c: { theme: "Couleurs" } }]);
+    expect(d.suppressions).toEqual(["a"]);
+    expect(d.ajouts).toEqual([{ groupe: "chantier", theme: "", libelle: "Accès", valeur: "Par la cour", ordre: 5 }]);
+  });
+  it("liens : adresse, telephone et e-mail, jamais dans les choix techniques", () => {
+    expect(morceaux(infos[0])[0].href).toContain("google.com/maps");
+    expect(morceaux({ groupe: "contacts", libelle: "Montage", valeur: "Marc · 079 123 45 67" })).toEqual([{ texte: "Marc · " }, { texte: "079 123 45 67", href: "tel:0791234567" }]);
+    expect(morceaux({ groupe: "contacts", libelle: "", valeur: "+41 79 123 45 67 / a.b@exemple.ch" }).map((m) => m.href)).toEqual(["tel:+41791234567", undefined, "mailto:a.b@exemple.ch"]);
+    expect(morceaux({ groupe: "technique", libelle: "Ref", valeur: "079 123 45 67" })[0].href).toBeUndefined();
   });
 });

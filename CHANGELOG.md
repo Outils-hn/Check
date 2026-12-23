@@ -4,6 +4,11 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.103 — 23 décembre 2026
+
+- Nouveauté : une « Fiche projet » en haut des notes d'un projet, pour garder l'essentiel sous les yeux (adresse, contacts, choix techniques). Toute l'équipe du projet peut la modifier.
+- Il faut lancer une fois le script « check-infos.sql » dans Supabase.
+
 ## 3.102 — 23 décembre 2026
 
 - Nouveauté : la vue « Aujourd'hui » est retirée, elle prêtait à confusion. Les notes en retard restent signalées dans « Toutes », et le filtre « Pour : Moi » montre celles qui vous sont confiées.
