@@ -155,9 +155,9 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
   const technique = parTheme(infos, "technique");
   const lecture = (l: Info[]) => (
     <dl>{l.map((i) => (
-      <div key={i.id} title={signature(i)} className="flex border-b border-border last:border-b-0">
-        <dt className="w-[36%] shrink-0 border-r border-border bg-muted/60 px-3 py-2.5 text-muted-foreground [overflow-wrap:anywhere]">{i.libelle}</dt>
-        <dd className="min-w-0 flex-1 px-3 py-2.5"><Valeur i={i} /></dd>
+      <div key={i.id} title={signature(i)} className="flex gap-3 py-1">
+        <dt className="w-[36%] shrink-0 text-muted-foreground [overflow-wrap:anywhere]">{i.libelle}</dt>
+        <dd className="min-w-0 flex-1"><Valeur i={i} /></dd>
       </div>
     ))}</dl>
   );
@@ -174,25 +174,25 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
       {!repliee && (
         <>
           <div className={cn("relative mt-3", deborde && !toutVoir && "overflow-hidden")} style={deborde && !toutVoir ? { maxHeight: HAUTEUR_MAX } : undefined}>
-            {/* Meme tableau qu'en modification, sans les croix ni les lignes vides */}
+            {/* Memes colonnes qu'en modification, mais en texte simple (sans cases) */}
             <div ref={corps} className="space-y-5 text-sm">
               {gauche.length > 0 && (
                 <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
                   {gauche.map(({ g, l }) => (
                     <div key={g}>
-                      <h3 className="mb-2 font-semibold">{TITRES[g]}</h3>
-                      <div className="border border-border">{lecture(l)}</div>
+                      <h3 className="mb-1.5 border-b border-border pb-1.5 font-semibold">{TITRES[g]}</h3>
+                      {lecture(l)}
                     </div>
                   ))}
                 </div>
               )}
               {technique.length > 0 && (
                 <div>
-                  <h3 className="mb-2 font-semibold">{TITRES.technique}</h3>
-                  <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
+                  <h3 className="mb-2.5 border-b border-border pb-1.5 font-semibold">{TITRES.technique}</h3>
+                  <div className="grid gap-x-8 gap-y-4 xl:grid-cols-2">
                     {technique.map((t) => (
-                      <div key={t.theme} className="self-start border border-border">
-                        <h4 className="border-b border-border bg-muted px-3 py-2.5 font-semibold">{t.theme || "Divers"}</h4>
+                      <div key={t.theme}>
+                        <h4 className="mb-0.5 text-[13px] font-semibold text-[var(--app-ink)]">{t.theme || "Divers"}</h4>
                         {lecture(t.infos)}
                       </div>
                     ))}
