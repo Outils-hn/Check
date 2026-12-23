@@ -153,6 +153,14 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
   const d = derniere(infos);
   const gauche = (["chantier", "contacts"] as const).map((g) => ({ g, l: parTheme(infos, g).flatMap((t) => t.infos) })).filter((x) => x.l.length);
   const technique = parTheme(infos, "technique");
+  const lecture = (l: Info[]) => (
+    <dl>{l.map((i) => (
+      <div key={i.id} title={signature(i)} className="flex border-b border-border last:border-b-0">
+        <dt className="w-[36%] shrink-0 border-r border-border bg-muted/60 px-3 py-2.5 text-muted-foreground [overflow-wrap:anywhere]">{i.libelle}</dt>
+        <dd className="min-w-0 flex-1 px-3 py-2.5"><Valeur i={i} /></dd>
+      </div>
+    ))}</dl>
+  );
   return (
     <section className="panel p-4" aria-label="Fiche projet" data-fiche>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -166,25 +174,26 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
       {!repliee && (
         <>
           <div className={cn("relative mt-3", deborde && !toutVoir && "overflow-hidden")} style={deborde && !toutVoir ? { maxHeight: HAUTEUR_MAX } : undefined}>
-            <div ref={corps} className={cn("grid gap-x-8 gap-y-4 text-sm", gauche.length > 0 && technique.length > 0 && "lg:grid-cols-[250px_minmax(0,1fr)]")}>
+            {/* Meme tableau qu'en modification, sans les croix ni les lignes vides */}
+            <div ref={corps} className="space-y-5 text-sm">
               {gauche.length > 0 && (
-                <div className={cn("grid content-start gap-x-8 gap-y-4", !technique.length && "md:grid-cols-2")}>
+                <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
                   {gauche.map(({ g, l }) => (
                     <div key={g}>
-                      <h3 className="mb-2 border-b border-border pb-1.5 font-semibold">{TITRES[g]}</h3>
-                      <dl className="space-y-2">{l.map((i) => <div key={i.id} title={signature(i)}><dt className="text-xs text-muted-foreground">{i.libelle}</dt><dd><Valeur i={i} /></dd></div>)}</dl>
+                      <h3 className="mb-2 font-semibold">{TITRES[g]}</h3>
+                      <div className="border border-border">{lecture(l)}</div>
                     </div>
                   ))}
                 </div>
               )}
               {technique.length > 0 && (
-                <div className="min-w-0">
-                  <h3 className="mb-2 border-b border-border pb-1.5 font-semibold">{TITRES.technique}</h3>
-                  <div className="gap-x-8 xl:columns-2">
+                <div>
+                  <h3 className="mb-2 font-semibold">{TITRES.technique}</h3>
+                  <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
                     {technique.map((t) => (
-                      <div key={t.theme} className="mb-4 break-inside-avoid">
-                        <h4 className="mb-1 text-[13px] font-semibold text-[var(--app-ink)]">{t.theme || "Divers"}</h4>
-                        <dl>{t.infos.map((i) => <div key={i.id} title={signature(i)} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2.5 py-1"><dt className="pt-px text-[13px] text-muted-foreground [overflow-wrap:anywhere]">{i.libelle}</dt><dd><Valeur i={i} /></dd></div>)}</dl>
+                      <div key={t.theme} className="self-start border border-border">
+                        <h4 className="border-b border-border bg-muted px-3 py-2.5 font-semibold">{t.theme || "Divers"}</h4>
+                        {lecture(t.infos)}
                       </div>
                     ))}
                   </div>
