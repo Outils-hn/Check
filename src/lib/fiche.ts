@@ -25,8 +25,9 @@ export function useFiche(projetId: string) {
   /** Enregistre les differences avec la fiche telle qu'elle etait a l'ouverture de la modification. */
   const enregistrer = async (avant: Info[], b: Brouillon) => {
     const { ajouts, modifs, suppressions } = differences(avant, b);
-    const envois: PromiseLike<{ error: Erreur | null }>[] = modifs.map((m) => db.from("check_infos").update({ ...m.c, modifie_par: uid, updated_at: new Date().toISOString() }).eq("id", m.id));
-    if (ajouts.length) envois.push(db.from("check_infos").insert(ajouts.map((a) => ({ ...a, projet_id: projetId, modifie_par: uid }))));
+    const maintenant = new Date().toISOString();
+    const envois: PromiseLike<{ error: Erreur | null }>[] = modifs.map((m) => db.from("check_infos").update({ ...m.c, modifie_par: uid, updated_at: maintenant }).eq("id", m.id));
+    if (ajouts.length) envois.push(db.from("check_infos").insert(ajouts.map((a) => ({ ...a, projet_id: projetId, modifie_par: uid, updated_at: maintenant }))));
     for (const id of suppressions) envois.push(db.from("check_infos").delete().eq("id", id));
     const error = (await Promise.all(envois)).find((r) => r.error)?.error;
     await qc.invalidateQueries({ queryKey: cle });

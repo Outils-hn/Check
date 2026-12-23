@@ -429,6 +429,7 @@ try {
   await projetCote(p).click(); await projetCote(p).click();
   await zf.getByRole("button", { name: "Tout afficher" }).waitFor({ timeout: 4000 }).catch(() => {});
   ok(await zf.getByRole("button", { name: "Tout afficher" }).isVisible(), "« Fiche projet » : longue fiche limitée en hauteur");
+  ok(!(await zf.getByText("Invalid Date").count()), "« Fiche projet » : date de modification valide");
   await shot(p, "08e-fiche-projet");
   etat.check_infos = etat.check_infos.filter((x) => !x.libelle.startsWith("Réglage"));
   await projetCote(p).click(); await projetCote(p2).click(); await p.waitForTimeout(300);
@@ -608,6 +609,7 @@ try {
   await p.getByRole("dialog").getByRole("button", { name: "Supprimer la tâche" }).click(); await p.waitForTimeout(1000);
   ok(etat.check_notes.filter((x) => x.atelier).length === 0, "toutes les questions supprimées");
   await p.getByRole("button", { name: "Retour à mes notes" }).click();
+  fichiers.length = 0; // le fichier de l'astuce ne compte pas ici
   // Images : photo jointe à la création, compressée puis envoyée ; retirée avec la note supprimée
   await p.locator("textarea").first().fill("Note avec photo");
   await p.locator("[data-fichier-form]").setInputFiles({ name: "capture.png", mimeType: "image/png", buffer: PNG });
