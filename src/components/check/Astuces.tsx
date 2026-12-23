@@ -192,8 +192,8 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
         <DialogContent className="w-[96vw] max-w-[96vw] gap-2 p-3 sm:max-w-[96vw]" aria-describedby={undefined}>
           <DialogHeader><DialogTitle className="pr-8 text-base">{grand?.titre}</DialogTitle></DialogHeader>
           {srcGrand && (grand?.media_type === "video"
-            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-muted object-contain" />
-            : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md object-contain" />)}
+            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-[#374050] object-contain" />
+            : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md bg-[#374050] object-contain" />)}
         </DialogContent>
       </Dialog>
     </section>
