@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destDe, estRappel, etiquetteDest, filtrerDest, groupesAtelier, nbQuestionsAtelier, joursRetard, PERSO, aNettoyer, pourAujourdhui, projetDepuisTexte, type Projet, reponseDe, etatEcheance, filtrer, nomProjet, ordreApres, ordreAvant, ordreEnQueue, ordreEnTete, suivant, type Filtres, type Note } from "./notes";
+import { filtrerAstuces, sujetsAstuces, type Astuce } from "./astuces-liste";
+import { dimensionsVideo } from "./video";
 import { choixParDefaut, exporter, lireAnciennes, planImport } from "./reprise";
 
 const moi = "u-moi", autre = "u-marc";
@@ -233,4 +235,25 @@ it("couleurSujet : meme couleur sans accents ni casse, rien si vide", () => {
   expect(couleurSujet("Étanchéité")).toEqual(couleurSujet("  etancheite "));
   expect(couleurSujet("")).toBeNull();
   expect(couleurSujet("Soudure")?.badge).toBeTruthy();
+});
+
+describe("astuces AutoCAD", () => {
+  const a = (id: string, titre: string, commande: string, sujet: string, jour: string): Astuce => ({ id, auteur: "u", titre, commande, detail: "", sujet, media: null, media_type: null, created_at: `2026-12-${jour}T08:00:00Z` });
+  const liste = [a("1", "Supprimer les doublons", "OVERKILL", "Nettoyage", "10"), a("2", "Sélectionner les semblables", "SELECTSIMILAR", "Sélection", "12"), a("3", "Alléger le fichier", "PURGE", "nettoyage", "15"), a("4", "Dessiner en 1:1", "", "", "11")];
+  it("cherche aussi dans la commande, sans accents, plus recentes d'abord", () => {
+    expect(filtrerAstuces(liste, "overkill").map((x) => x.id)).toEqual(["1"]);
+    expect(filtrerAstuces(liste, "selectionner").map((x) => x.id)).toEqual(["2"]);
+    expect(filtrerAstuces(liste, "").map((x) => x.id)).toEqual(["3", "2", "4", "1"]);
+  });
+  it("filtre par sujet sans tenir compte de la casse", () => {
+    expect(filtrerAstuces(liste, "", "Nettoyage").map((x) => x.id)).toEqual(["3", "1"]);
+  });
+  it("compte les sujets (regroupes sans casse, astuces sans sujet ignorees)", () => {
+    expect(sujetsAstuces(liste)).toEqual([{ sujet: "Nettoyage", nb: 2 }, { sujet: "Sélection", nb: 1 }]);
+  });
+  it("redimensionne la video : 960 px au plus, dimensions paires, jamais agrandie", () => {
+    expect(dimensionsVideo(1920, 1080)).toEqual({ w: 960, h: 540 });
+    expect(dimensionsVideo(600, 401)).toEqual({ w: 600, h: 402 });
+    expect(dimensionsVideo(1080, 1920)).toEqual({ w: 540, h: 960 });
+  });
 });
