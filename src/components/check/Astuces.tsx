@@ -165,10 +165,11 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                     )}
                     {a.media && (
                       src ? (
-                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#36404E]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
+                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#36404E]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}
+                          // Survol gere par le bouton : la video ignore la souris, le navigateur n'y ajoute donc pas ses icones
+                          onMouseEnter={(e) => void e.currentTarget.querySelector("video")?.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.querySelector("video")?.pause()}>
                           {a.media_type === "video"
-                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="aspect-video w-full object-contain"
-                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
+                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" disablePictureInPicture className="pointer-events-none aspect-video w-full object-contain" />
                             : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="aspect-video w-full object-contain" />}
                           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
                         </button>
@@ -200,7 +201,7 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
         <DialogContent className="w-[96vw] max-w-[96vw] gap-2 p-3 sm:max-w-[96vw]" aria-describedby={undefined}>
           <DialogHeader><DialogTitle className="pr-8 text-base">{grand?.titre}</DialogTitle></DialogHeader>
           {srcGrand && (grand?.media_type === "video"
-            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-[#36404E] object-contain" />
+            ? <video src={srcGrand} muted loop autoPlay playsInline controls disablePictureInPicture className="max-h-[85dvh] w-full rounded-md bg-[#36404E] object-contain" />
             : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md bg-[#36404E] object-contain" />)}
         </DialogContent>
       </Dialog>
