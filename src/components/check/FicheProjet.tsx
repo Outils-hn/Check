@@ -1,21 +1,63 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Pencil, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, FilePlus2, FileText, Pencil, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useFiche } from "@/lib/fiche";
-import { TITRES, VALEUR_MAX, brouillonDe, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
-import type { Brouillon, Groupe, Info, Ligne } from "@/lib/fiche-liste";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { lienFiche, useFiche, useFichesIndex } from "@/lib/fiche";
+import { TITRES, VALEUR_MAX, brouillonDe, chercherFiches, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
+import type { Brouillon, FicheRef, Groupe, Info, Ligne } from "@/lib/fiche-liste";
 import type { Compte } from "@/lib/notes";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "numeric", month: "short", year: "numeric" });
 const CLE = "check:fiche-repliee";
 const HAUTEUR_MAX = 420; // px : au-dela, « Tout afficher » pour garder les notes visibles
 
+/** Case du tableau de modification (16 px au telephone : evite le zoom automatique de l'iPhone). */
+const CASE = "h-11 min-w-0 rounded-none bg-transparent px-3 text-base outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:bg-background focus:shadow-[inset_0_0_0_2px_var(--app)] md:h-10 md:text-sm";
+
 function Valeur({ i }: { i: Info }) {
   return <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{morceaux(i).map((m, k) => m.href
     ? <a key={k} href={m.href} target={m.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="text-[var(--app-ink)] underline-offset-2 hover:underline">{m.texte}</a>
-    : <Fragment key={k}>{m.texte}</Fragment>)}</span>;
+    : <Fragment key={k}>{m.texte}</Fragment>)}
+    {i.fiche_id && <a href={lienFiche(i.fiche_id)} target="_blank" rel="noreferrer" title={`Fiche technique : ${i.fiche_nom || "ouvrir dans Index"}`} aria-label={`Ouvrir la fiche technique ${i.fiche_nom ?? ""}`}
+      className="ml-1.5 inline-flex rounded p-0.5 align-[-3px] text-[var(--app-ink)] hover:bg-muted max-md:p-2"><FileText className="size-4" aria-hidden="true" /></a>}</span>;
+}
+
+/** Petite icone de fin de ligne : lie (ou retire) une fiche technique d'Index. */
+function LierFiche({ libelle, fiche, onChange }: { libelle: string; fiche: FicheRef | null; onChange: (f: FicheRef | null) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [q, setQ] = useState("");
+  const { fiches, chargement, erreur } = useFichesIndex(ouvert);
+  const res = chercherFiches(fiches, q);
+  const choisir = (f: FicheRef | null) => { onChange(f); setOuvert(false); setQ(""); };
+  return (
+    <Popover open={ouvert} onOpenChange={setOuvert}>
+      <PopoverTrigger asChild>
+        <button type="button" title={fiche ? `Fiche liée : ${fiche.nom}` : "Lier une fiche technique d'Index"} aria-label={`${fiche ? "Changer" : "Lier"} la fiche technique de « ${libelle || "cette ligne"} »`}
+          className={cn("inline-flex w-10 shrink-0 items-center justify-center hover:bg-muted md:w-9", fiche ? "text-[var(--app-ink)]" : "text-muted-foreground/70 hover:text-foreground")}>
+          {fiche ? <FileText className="size-4" aria-hidden="true" /> : <FilePlus2 className="size-4" aria-hidden="true" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={16} className="w-80 p-2">
+        {fiche && (
+          <div className="mb-2 flex items-center gap-2 border-b border-border px-1 pb-2 text-sm">
+            <span className="min-w-0 flex-1 truncate font-medium">{fiche.nom}</span>
+            <button type="button" className="shrink-0 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => choisir(null)}>Retirer le lien</button>
+          </div>
+        )}
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans Index…" aria-label="Rechercher une fiche dans Index"
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (res[0]) choisir({ id: res[0].id, nom: res[0].name }); } }}
+          className="mb-1 h-10 w-full rounded-md border border-border bg-background px-2.5 text-base outline-none focus:border-foreground md:h-9 md:text-sm" />
+        {erreur ? <p className="px-1 py-2 text-xs text-muted-foreground">Index injoignable pour le moment.</p>
+          : chargement ? <p className="px-1 py-2 text-xs text-muted-foreground">Chargement…</p>
+          : !res.length ? <p className="px-1 py-2 text-xs text-muted-foreground">Aucune fiche trouvée.</p>
+          : <ul className="max-h-64 overflow-y-auto">{res.map((f) => (
+              <li key={f.id}><button type="button" onClick={() => choisir({ id: f.id, nom: f.name })} className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted">
+                <span className="block truncate">{f.name}</span><span className="block truncate text-xs text-muted-foreground">{[f.supplier, f.category].filter(Boolean).join(" · ")}</span>
+              </button></li>))}</ul>}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** « Fiche projet » en haut des notes d'un projet : chantier, contacts, choix techniques par theme. */
@@ -52,17 +94,20 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
     const changer = (cle: string, c: Partial<Ligne>) => maj({ lignes: b.lignes.map((l) => (l.cle === cle ? { ...l, ...c } : l)) });
     const ajouter = (groupe: Groupe, theme = "") => maj({ lignes: [...b.lignes, { cle: crypto.randomUUID(), id: null, groupe, theme, libelle: "", valeur: "" }] });
     const valider = async () => { setEnvoi(true); const ok = await enregistrer(edition.avant, b); setEnvoi(false); if (ok) setEdition(null); };
-    const champs = (groupe: Groupe, theme = "") => (
-      <div className="space-y-2">
+    // Style tableau : cases collees, a angles droits ; seule la case en cours de saisie est encadree
+    const lignesTableau = (groupe: Groupe, theme = "") => (
+      <>
         {b.lignes.filter((l) => l.groupe === groupe && l.theme === theme).map((l) => (
-          <div key={l.cle} className="flex gap-1.5" data-ligne-fiche>
-            <Input className="h-9 w-[38%] shrink-0 text-muted-foreground" value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
-            <Input className="h-9 min-w-0 flex-1" value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
-            <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0 text-muted-foreground" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></Button>
+          <div key={l.cle} className="flex border-b border-border" data-ligne-fiche>
+            <input className={cn(CASE, "w-[36%] shrink-0 border-r border-border bg-muted/60 text-muted-foreground")} value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
+            <input className={cn(CASE, "flex-1 font-medium")} value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
+            {/* Fiche choisie sur une ligne vide : son nom sert de valeur */}
+            {groupe === "technique" && <LierFiche libelle={l.libelle} fiche={l.fiche ?? null} onChange={(fiche) => changer(l.cle, { fiche, ...(fiche && !l.valeur.trim() ? { valeur: fiche.nom.slice(0, VALEUR_MAX) } : {}) })} />}
+            <button type="button" className="inline-flex w-10 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground md:w-9" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></button>
           </div>
         ))}
-        <Button type="button" size="sm" variant="ghost" className="gap-1 text-muted-foreground" onClick={() => ajouter(groupe, theme)}><Plus className="size-3.5" aria-hidden="true" />Ajouter une info</Button>
-      </div>
+        <button type="button" className="flex w-full items-center gap-1 px-3 py-2 text-left text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground max-md:min-h-11" onClick={() => ajouter(groupe, theme)}><Plus className="size-3.5" aria-hidden="true" />Ajouter une info</button>
+      </>
     );
     return (
       <section className="panel p-4" aria-label="Fiche projet">
@@ -76,14 +121,14 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
           </div>
           <p className="mb-4 text-xs text-muted-foreground">Tout se modifie, libellés et noms de thèmes compris. Les lignes laissées vides ne s'affichent pas.</p>
           <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
-            {(["chantier", "contacts"] as const).map((g) => <div key={g}><h3 className="mb-2 border-b border-border pb-1.5 text-sm font-semibold">{TITRES[g]}</h3>{champs(g)}</div>)}
+            {(["chantier", "contacts"] as const).map((g) => <div key={g}><h3 className="mb-2 text-sm font-semibold">{TITRES[g]}</h3><div className="border border-border">{lignesTableau(g)}</div></div>)}
           </div>
-          <h3 className="mb-3 mt-5 border-b border-border pb-1.5 text-sm font-semibold">{TITRES.technique}</h3>
+          <h3 className="mb-2 mt-5 text-sm font-semibold">{TITRES.technique}</h3>
           <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
             {b.themes.map((t) => (
-              <div key={t.cle} data-theme-fiche>
-                <Input className="mb-2 h-9 font-semibold" value={t.nom} maxLength={40} placeholder="Nom du thème (ex. Vitrages)" aria-label="Nom du thème" onChange={(e) => maj({ themes: b.themes.map((x) => (x.cle === t.cle ? { ...x, nom: e.target.value } : x)) })} />
-                {champs("technique", t.cle)}
+              <div key={t.cle} className="self-start border border-border" data-theme-fiche>
+                <input className={cn(CASE, "block w-full border-b border-border bg-muted font-semibold")} value={t.nom} maxLength={40} placeholder="Nom du thème (ex. Vitrages)" aria-label="Nom du thème" onChange={(e) => maj({ themes: b.themes.map((x) => (x.cle === t.cle ? { ...x, nom: e.target.value } : x)) })} />
+                {lignesTableau("technique", t.cle)}
               </div>
             ))}
           </div>

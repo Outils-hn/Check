@@ -21,7 +21,7 @@ const ALICE = COMPTES["alice@exemple.ch"].id, BOB = COMPTES["bob@exemple.ch"].id
 const parId = (id) => Object.entries(COMPTES).find(([, c]) => c.id === id);
 
 // ---- Base simulee ----
-const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_astuces: [], check_infos: [], check_notes_histo: [] };
+const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_astuces: [], check_infos: [], products: [{ id: "f-1", name: "Laine de verre Exemple", supplier: "Fournisseur A", category: "Isolation", deleted_at: null }, { id: "f-2", name: "Membrane Exemple", supplier: "Fournisseur B", category: "Étanchéité", deleted_at: null }], check_notes_histo: [] };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC", "base64");
 const fichiers = [];
 let n = 0;
@@ -31,7 +31,7 @@ const membre = (u, p) => etat.check_membres.some((m) => m.projet_id === p && m.u
 const voit = (t, u, r) => valide(u) && (
   t === "check_projets" ? membre(u, r.id) || r.cree_par === u
   : t === "check_membres" ? membre(u, r.projet_id)
-  : t === "check_retenir" || t === "check_astuces" ? true
+  : t === "check_retenir" || t === "check_astuces" || t === "products" ? true
   : t === "check_notes_histo" ? voit("check_notes", u, etat.check_notes.find((n) => n.id === r.note_id) || { projet_id: null, auteur: null })
   : r.projet_id === null ? r.auteur === u : membre(u, r.projet_id));
 const filtres = (url) => [...url.searchParams.entries()].filter(([k, v]) => !["select", "order", "limit"].includes(k) && (v.startsWith("eq.") || v.startsWith("in."))).map(([k, v]) => [k, v.startsWith("in.") ? v.slice(4, -1).split(",").map((x) => x.replace(/^"|"$/g, "")) : v.slice(3)]);
@@ -406,11 +406,16 @@ try {
   await zf.getByLabel("Isolant", { exact: true }).fill("Laine de verre 160 mm, partout");
   await zf.getByLabel("Teinte", { exact: true }).fill("RAL 7016 mat");
   await zf.getByLabel("Visserie", { exact: true }).fill("Inox A4");
+  await zf.getByRole("button", { name: "Lier la fiche technique de « Isolant »" }).click();
+  await p.getByLabel("Rechercher une fiche dans Index").fill("laine");
+  await p.waitForTimeout(500); await shot(p, "08f-lier-fiche");
+  await p.getByRole("button", { name: /Laine de verre Exemple/ }).click();
   await shot(p, "08d-fiche-modification");
   await zf.getByRole("button", { name: "Enregistrer la fiche" }).click(); await p.waitForTimeout(600);
   ok(etat.check_infos.length === 5, `« Fiche projet » : seules les lignes remplies sont enregistrées (${etat.check_infos.length})`);
   ok(/google\.com\/maps/.test(await zf.getByRole("link", { name: /Rue de l'Exemple/ }).getAttribute("href")), "« Fiche projet » : l'adresse ouvre la carte");
   ok((await zf.getByRole("link", { name: "079 000 00 00" }).getAttribute("href")) === "tel:0790000000", "« Fiche projet » : le téléphone est cliquable");
+  ok(/\?fiche=f-1$/.test(await zf.getByRole("link", { name: /Ouvrir la fiche technique Laine/ }).getAttribute("href")), "« Fiche projet » : l'icône ouvre la fiche technique dans Index");
   await projetCote(p2).click();
   const zf2 = p2.locator('section[aria-label="Fiche projet"]');
   await zf2.getByText("RAL 7016 mat").waitFor({ timeout: 4000 }).catch(() => {});
