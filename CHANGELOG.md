@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.96 — 23 décembre 2026
+
+- Nouveauté : dans les Astuces AutoCAD, les sujets proposés s'affichent dans la liste aux couleurs de l'appli, au lieu de la boîte du navigateur.
+
 ## 3.95 — 23 décembre 2026
 
 - Nouveauté : dans les Astuces AutoCAD, une vidéo courte est envoyée dans sa qualité d'origine, sans recompression. La vignette s'anime au survol de la souris.

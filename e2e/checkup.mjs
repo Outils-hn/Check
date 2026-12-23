@@ -368,6 +368,9 @@ try {
   ok(fichiers.some((x) => x.includes(`${ALICE}/`) && x.endsWith(".webp")), "« Astuces » : la capture est envoyée, compressée en WebP, dans le dossier de l'auteur");
   await zs.getByRole("button", { name: "Ajouter une astuce" }).click();
   await zs.getByLabel("L'astuce en une phrase").fill("Dessiner d'abord en 1:1");
+  await zs.getByLabel("Sujet", { exact: true }).fill("Net");
+  ok((await zs.getByRole("option", { name: "Nettoyage" }).isVisible()) && (await zs.locator("datalist").count()) === 0, "« Astuces » : sujets proposés dans la liste de l'appli, pas celle du navigateur");
+  await zs.getByLabel("Sujet", { exact: true }).fill("");
   await zs.getByRole("button", { name: "Ajouter", exact: true }).click(); await p.waitForTimeout(500);
   ok(await p.locator("[data-astuce]", { hasText: "Dessiner d'abord" }).isVisible(), "« Astuces » : une astuce sans commande ni capture est acceptée");
   await zs.getByRole("button", { name: /^Nettoyage · 1/ }).click();
