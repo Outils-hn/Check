@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  Archive, ArchiveRestore, CalendarCheck, Check, Clock, StickyNote, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
+  Archive, ArchiveRestore, CalendarCheck, Check, Clock, StickyNote, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, Lightbulb, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,10 +23,12 @@ import { decrire, useHistorique } from "@/lib/historique";
 import { Miniatures } from "@/components/check/Miniatures";
 import { MAX_IMAGES, chargerImagesPdf, compresser } from "@/lib/images";
 import { Retenir } from "@/components/check/Retenir";
+import { Astuces } from "@/components/check/Astuces";
 import { Atelier } from "@/components/check/Atelier";
 import { ChampNom } from "@/components/check/ChampNom";
 import { Surligne } from "@/components/check/Surligne";
 import { useRetenir } from "@/lib/retenir";
+import { useAstuces } from "@/lib/astuces";
 import { ProjetDialog } from "@/components/check/ProjetDialog";
 import { RepriseDialog, type PlanReprise } from "@/components/check/RepriseDialog";
 import { ConnexionDialog } from "@/components/check/ConnexionDialog";
@@ -213,6 +215,7 @@ function Carnet() {
     } catch { return undefined; }
   }, []);
   const [retenir, setRetenir] = useState(false);
+  const [astuces, setAstuces] = useState(false);
   const [atelier, setAtelier] = useState(false);
   const [formImages, setFormImages] = useState<{ blob: Blob; url: string }[]>([]);
   const [compression, setCompression] = useState(false);
@@ -233,6 +236,7 @@ function Carnet() {
   };
   const viderFormImages = () => { formImages.forEach((i) => URL.revokeObjectURL(i.url)); setFormImages([]); };
   const nbRetenir = useRetenir().fiches.length;
+  const nbAstuces = useAstuces().astuces.length;
   const nbAtelier = nbQuestionsAtelier(notes);
   // Texte venu d'une autre appli (« Noter dans Check ») : on ouvre la saisie, prete a valider
   useEffect(() => {
@@ -358,11 +362,14 @@ function Carnet() {
         </section>
 
         <div className="grid grid-cols-2 gap-2 max-lg:order-1 max-md:hidden lg:grid-cols-1">
-        <Button type="button" variant={atelier ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={atelier} onClick={() => { setAtelier((a) => !a); setRetenir(false); }}>
+        <Button type="button" variant={atelier ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={atelier} onClick={() => { setAtelier((a) => !a); setRetenir(false); setAstuces(false); }}>
           <ListChecks className="size-4" aria-hidden="true" />{atelier ? "Retour à mes notes" : `Questions Tâches${nbAtelier ? ` · ${nbAtelier}` : ""}`}
         </Button>
-        <Button type="button" variant={retenir ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={retenir} onClick={() => { setRetenir((r) => !r); setAtelier(false); }}>
+        <Button type="button" variant={retenir ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={retenir} onClick={() => { setRetenir((r) => !r); setAtelier(false); setAstuces(false); }}>
           <Pin className="size-4" aria-hidden="true" />{retenir ? "Retour à mes notes" : `À retenir${nbRetenir ? ` · ${nbRetenir}` : ""}`}
+        </Button>
+        <Button type="button" variant={astuces ? "default" : "outline"} className="w-full justify-start gap-1.5 max-lg:min-h-11" aria-pressed={astuces} onClick={() => { setAstuces((x) => !x); setAtelier(false); setRetenir(false); }}>
+          <Lightbulb className="size-4" aria-hidden="true" />{astuces ? "Retour à mes notes" : `Astuces AutoCAD${nbAstuces ? ` · ${nbAstuces}` : ""}`}
         </Button>
         </div>
 
@@ -401,6 +408,7 @@ function Carnet() {
       </aside>
 
       {retenir && <Retenir moi={moi} comptes={comptes} />}
+      {astuces && <Astuces moi={moi} comptes={comptes} />}
       {atelier && (
         <Atelier notes={notes} projets={actifs} projetInitial={formProjet} nomDe={nomDe} auteur={comptes.find((c) => c.id === moi)?.nom}
           onAjouter={async (q) => !!(await act.ajouterNote({ texte: q.texte, projet_id: q.projet_id, tache: q.tache || null, tache_nom: q.tache_nom || null, destinataire: q.destinataire, fournisseur: q.fournisseur || null, atelier: true, statut: "todo", ordre: ordreEnQueue(notes) }))}
@@ -413,7 +421,7 @@ function Carnet() {
           onRenommerTache={async (g, c) => { await act.modifierPlusieurs([...g.enAttente, ...g.reglees].map((n) => n.id), { tache: c.tache || null, tache_nom: c.nom || null }); toast.success("Tâche modifiée"); }}
           onSupprimerTache={async (g) => { await act.supprimerPlusieurs([...g.enAttente, ...g.reglees]); toast.success("Tâche supprimée"); }} />
       )}
-      <section className={cn("min-w-0 space-y-4 max-lg:order-2", (retenir || atelier) && "hidden")}>
+      <section className={cn("min-w-0 space-y-4 max-lg:order-2", (retenir || atelier || astuces) && "hidden")}>
         <div className="panel flex flex-wrap items-center gap-2 p-3">
           <div role="tablist" aria-label="Vue" className="flex max-w-full overflow-x-auto max-md:hidden whitespace-nowrap rounded-md border border-border p-0.5 text-sm">
             {([["aujourdhui", `Aujourd'hui${aujourdhui ? ` · ${aujourdhui}` : ""}`], ["actives", "Toutes"], ["archivees", "Archivées"], ["corbeille", `Corbeille${nbCorbeille ? ` · ${nbCorbeille}` : ""}`]] as [Vue, string][]).map(([v, l]) => (
@@ -553,7 +561,7 @@ function Carnet() {
       <ProjetDialog open={projetOuvert.open} onOpenChange={(o) => setProjetOuvert((x) => ({ ...x, open: o }))} projet={projetOuvert.p ? projetDe.get(projetOuvert.p.id) ?? null : null}
         onCree={(id) => { setFormProjet(id); setF((x) => ({ ...x, projets: [id] })); }} />
       <RepriseDialog plan={reprise} onClose={() => setReprise(null)} />
-      {telephone && !formOuvert && !atelier && !retenir && (
+      {telephone && !formOuvert && !atelier && !retenir && !astuces && (
         <button type="button" aria-label="Nouvelle note" data-plus
           className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-[var(--app)] text-white shadow-lg active:scale-95"
           onClick={() => {
@@ -566,12 +574,13 @@ function Carnet() {
         </button>
       )}
       {telephone && (
-        <nav aria-label="Sections de Check" className="barre-bas fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <nav aria-label="Sections de Check" className="barre-bas fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           {([
-            ["notes", "Notes", StickyNote, 0, !atelier && !retenir && f.vue !== "aujourdhui", () => { setAtelier(false); setRetenir(false); if (f.vue === "aujourdhui") maj({ vue: "actives" }); }],
-            ["jour", "Aujourd'hui", CalendarCheck, aujourdhui, !atelier && !retenir && f.vue === "aujourdhui", () => { setAtelier(false); setRetenir(false); maj({ vue: "aujourdhui" }); }],
-            ["questions", "Questions", ListChecks, nbAtelier, atelier, () => { setAtelier(true); setRetenir(false); setFormOuvert(false); }],
-            ["retenir", "À retenir", Pin, nbRetenir, retenir, () => { setRetenir(true); setAtelier(false); setFormOuvert(false); }],
+            ["notes", "Notes", StickyNote, 0, !atelier && !retenir && !astuces && f.vue !== "aujourdhui", () => { setAtelier(false); setRetenir(false); setAstuces(false); if (f.vue === "aujourdhui") maj({ vue: "actives" }); }],
+            ["jour", "Aujourd'hui", CalendarCheck, aujourdhui, !atelier && !retenir && !astuces && f.vue === "aujourdhui", () => { setAtelier(false); setRetenir(false); setAstuces(false); maj({ vue: "aujourdhui" }); }],
+            ["questions", "Questions", ListChecks, nbAtelier, atelier, () => { setAtelier(true); setRetenir(false); setAstuces(false); setFormOuvert(false); }],
+            ["retenir", "À retenir", Pin, nbRetenir, retenir, () => { setRetenir(true); setAtelier(false); setAstuces(false); setFormOuvert(false); }],
+            ["astuces", "Astuces", Lightbulb, nbAstuces, astuces, () => { setAstuces(true); setAtelier(false); setRetenir(false); setFormOuvert(false); }],
           ] as [string, string, typeof Pin, number, boolean, () => void][]).map(([k, l, Icone, nb, actif, go]) => (
             <button key={k} type="button" aria-current={actif ? "page" : undefined} data-onglet={k} onClick={() => { go(); window.scrollTo({ top: 0 }); }}
               className={cn("relative flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 text-[11px]", actif ? "font-semibold text-[var(--app-ink)]" : "text-muted-foreground")}>

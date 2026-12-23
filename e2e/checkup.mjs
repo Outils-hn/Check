@@ -21,7 +21,7 @@ const ALICE = COMPTES["alice@exemple.ch"].id, BOB = COMPTES["bob@exemple.ch"].id
 const parId = (id) => Object.entries(COMPTES).find(([, c]) => c.id === id);
 
 // ---- Base simulee ----
-const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_notes_histo: [] };
+const etat = { check_projets: [], check_membres: [], check_notes: [], check_retenir: [], check_astuces: [], check_notes_histo: [] };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC", "base64");
 const fichiers = [];
 let n = 0;
@@ -31,7 +31,7 @@ const membre = (u, p) => etat.check_membres.some((m) => m.projet_id === p && m.u
 const voit = (t, u, r) => valide(u) && (
   t === "check_projets" ? membre(u, r.id) || r.cree_par === u
   : t === "check_membres" ? membre(u, r.projet_id)
-  : t === "check_retenir" ? true
+  : t === "check_retenir" || t === "check_astuces" ? true
   : t === "check_notes_histo" ? voit("check_notes", u, etat.check_notes.find((n) => n.id === r.note_id) || { projet_id: null, auteur: null })
   : r.projet_id === null ? r.auteur === u : membre(u, r.projet_id));
 const filtres = (url) => [...url.searchParams.entries()].filter(([k, v]) => !["select", "order", "limit"].includes(k) && (v.startsWith("eq.") || v.startsWith("in."))).map(([k, v]) => [k, v.startsWith("in.") ? v.slice(4, -1).split(",").map((x) => x.replace(/^"|"$/g, "")) : v.slice(3)]);
@@ -352,6 +352,38 @@ try {
   await p2.getByLabel("Rechercher dans À retenir").fill("capot"); ok((await p2.locator("[data-retenir]").count()) === 1, "« À retenir » : recherche");
   await p2.getByRole("button", { name: "Retour à mes notes" }).click();
   await p.getByRole("button", { name: "Retour à mes notes" }).click();
+  // « Astuces AutoCAD » : commande facultative, capture compressee, filtre par sujet ; seul l'auteur supprime
+  etape = "astuces autocad";
+  await p.getByRole("button", { name: /^Astuces AutoCAD/ }).click();
+  const zs = p.locator('section[aria-label="Astuces AutoCAD"]');
+  await zs.getByRole("button", { name: "Ajouter une astuce" }).click();
+  await zs.getByLabel("L'astuce en une phrase").fill("Supprimer les doublons avant d'imprimer");
+  await zs.getByLabel("Commande ou raccourci").fill("OVERKILL");
+  await zs.getByLabel("Sujet", { exact: true }).fill("Nettoyage");
+  await zs.getByLabel("Choisir une capture ou une vidéo").setInputFiles({ name: "capture.png", mimeType: "image/png", buffer: PNG });
+  await zs.getByText(/Ko, compressé/).waitFor({ timeout: 6000 }).catch(() => {});
+  await zs.getByRole("button", { name: "Ajouter", exact: true }).click(); await p.waitForTimeout(600);
+  ok(await p.locator("[data-astuce]", { hasText: "Supprimer les doublons" }).isVisible(), "« Astuces » : l'astuce d'Alice apparaît");
+  ok(await p.locator("[data-astuce]", { hasText: "OVERKILL" }).isVisible(), "« Astuces » : la commande s'affiche");
+  ok(fichiers.some((x) => x.includes(`${ALICE}/`) && x.endsWith(".webp")), "« Astuces » : la capture est envoyée, compressée en WebP, dans le dossier de l'auteur");
+  await zs.getByRole("button", { name: "Ajouter une astuce" }).click();
+  await zs.getByLabel("L'astuce en une phrase").fill("Dessiner d'abord en 1:1");
+  await zs.getByRole("button", { name: "Ajouter", exact: true }).click(); await p.waitForTimeout(500);
+  ok(await p.locator("[data-astuce]", { hasText: "Dessiner d'abord" }).isVisible(), "« Astuces » : une astuce sans commande ni capture est acceptée");
+  await zs.getByRole("button", { name: /^Nettoyage · 1/ }).click();
+  ok((await p.locator("[data-astuce]").count()) === 1, "« Astuces » : filtre par sujet");
+  await zs.getByRole("button", { name: /^Toutes/ }).click();
+  await shot(p, "08b-astuces");
+  await p2.getByRole("button", { name: /^Astuces AutoCAD/ }).click();
+  await p2.locator("[data-astuce]", { hasText: "OVERKILL" }).waitFor({ timeout: 4000 }).catch(() => {});
+  ok(await p2.locator("[data-astuce]", { hasText: "OVERKILL" }).isVisible(), "« Astuces » : Bob voit l'astuce d'Alice");
+  ok((await p2.getByRole("button", { name: /Supprimer « Supprimer les doublons/ }).count()) === 0, "« Astuces » : Bob ne peut pas supprimer l'astuce d'Alice");
+  await p2.getByLabel("Rechercher dans les astuces").fill("overkill"); ok((await p2.locator("[data-astuce]").count()) === 1, "« Astuces » : recherche par commande");
+  await p2.getByRole("button", { name: "Retour à mes notes" }).click();
+  await p.getByRole("button", { name: /Supprimer « Dessiner/ }).click();
+  await p.getByRole("button", { name: "Supprimer", exact: true }).click(); await p.waitForTimeout(400);
+  ok((await p.locator("[data-astuce]", { hasText: "Dessiner d'abord" }).count()) === 0, "« Astuces » : l'auteur supprime son astuce");
+  await p.getByRole("button", { name: "Retour à mes notes" }).click();
   // « Questions Tâches » : questions par tache, PDF a emporter, reponse saisie, repli, suppression de la tache
   etape = "questions taches";
   await p.getByRole("button", { name: /^Questions Tâches/ }).click();
@@ -607,7 +639,7 @@ try {
   // Telephone (3.90) : barre d'onglets en bas, bouton « + », pastilles de projets, notes compactes
   const ecran = async (nom) => { await pm.waitForTimeout(400); await pm.screenshot({ path: `${out}/${nom}.png` }); await detailsVisuels(pm, nom); };
   await pm.evaluate(() => window.scrollTo(0, 0));
-  ok(await pm.locator(".barre-bas button").count() === 4, "téléphone : barre du bas avec 4 onglets");
+  ok(await pm.locator(".barre-bas button").count() === 5, "téléphone : barre du bas avec 5 onglets");
   const parEcran = await pm.evaluate(() => [...document.querySelectorAll("[data-note]")].filter((x) => x.getBoundingClientRect().bottom <= window.innerHeight - 64).length);
   ok(parEcran >= 3, `téléphone : au moins 3 notes entières sur le premier écran (${parEcran})`);
   await ecran("m1-telephone-notes");
