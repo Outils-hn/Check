@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Pencil, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useFiche } from "@/lib/fiche";
 import { TITRES, VALEUR_MAX, brouillonDe, derniere, morceaux, parTheme } from "@/lib/fiche-liste";
 import type { Brouillon, Groupe, Info, Ligne } from "@/lib/fiche-liste";
@@ -11,6 +10,9 @@ import type { Compte } from "@/lib/notes";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "numeric", month: "short", year: "numeric" });
 const CLE = "check:fiche-repliee";
 const HAUTEUR_MAX = 420; // px : au-dela, « Tout afficher » pour garder les notes visibles
+
+/** Case du tableau de modification (16 px au telephone : evite le zoom automatique de l'iPhone). */
+const CASE = "h-11 min-w-0 rounded-none bg-transparent px-3 text-base outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:bg-background focus:shadow-[inset_0_0_0_2px_var(--app)] md:h-10 md:text-sm";
 
 function Valeur({ i }: { i: Info }) {
   return <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{morceaux(i).map((m, k) => m.href
@@ -52,17 +54,18 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
     const changer = (cle: string, c: Partial<Ligne>) => maj({ lignes: b.lignes.map((l) => (l.cle === cle ? { ...l, ...c } : l)) });
     const ajouter = (groupe: Groupe, theme = "") => maj({ lignes: [...b.lignes, { cle: crypto.randomUUID(), id: null, groupe, theme, libelle: "", valeur: "" }] });
     const valider = async () => { setEnvoi(true); const ok = await enregistrer(edition.avant, b); setEnvoi(false); if (ok) setEdition(null); };
-    const champs = (groupe: Groupe, theme = "") => (
-      <div className="space-y-2">
+    // Style tableau : cases collees, a angles droits ; seule la case en cours de saisie est encadree
+    const lignesTableau = (groupe: Groupe, theme = "") => (
+      <>
         {b.lignes.filter((l) => l.groupe === groupe && l.theme === theme).map((l) => (
-          <div key={l.cle} className="flex gap-1.5" data-ligne-fiche>
-            <Input className="h-9 w-[38%] shrink-0 text-muted-foreground" value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
-            <Input className="h-9 min-w-0 flex-1" value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
-            <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0 text-muted-foreground" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></Button>
+          <div key={l.cle} className="flex border-b border-border" data-ligne-fiche>
+            <input className={cn(CASE, "w-[36%] shrink-0 border-r border-border bg-muted/60 text-muted-foreground")} value={l.libelle} maxLength={60} placeholder="Libellé" aria-label="Libellé" onChange={(e) => changer(l.cle, { libelle: e.target.value })} />
+            <input className={cn(CASE, "flex-1 font-medium")} value={l.valeur} maxLength={VALEUR_MAX} placeholder="À remplir" aria-label={l.libelle || "Valeur"} onChange={(e) => changer(l.cle, { valeur: e.target.value })} />
+            <button type="button" className="inline-flex w-10 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground md:w-9" aria-label={`Retirer « ${l.libelle || "cette ligne"} »`} onClick={() => maj({ lignes: b.lignes.filter((x) => x.cle !== l.cle) })}><X className="size-4" /></button>
           </div>
         ))}
-        <Button type="button" size="sm" variant="ghost" className="gap-1 text-muted-foreground" onClick={() => ajouter(groupe, theme)}><Plus className="size-3.5" aria-hidden="true" />Ajouter une info</Button>
-      </div>
+        <button type="button" className="flex w-full items-center gap-1 px-3 py-2 text-left text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground max-md:min-h-11" onClick={() => ajouter(groupe, theme)}><Plus className="size-3.5" aria-hidden="true" />Ajouter une info</button>
+      </>
     );
     return (
       <section className="panel p-4" aria-label="Fiche projet">
@@ -76,14 +79,14 @@ export function FicheProjet({ projetId, nom, comptes, telephone }: { projetId: s
           </div>
           <p className="mb-4 text-xs text-muted-foreground">Tout se modifie, libellés et noms de thèmes compris. Les lignes laissées vides ne s'affichent pas.</p>
           <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
-            {(["chantier", "contacts"] as const).map((g) => <div key={g}><h3 className="mb-2 border-b border-border pb-1.5 text-sm font-semibold">{TITRES[g]}</h3>{champs(g)}</div>)}
+            {(["chantier", "contacts"] as const).map((g) => <div key={g}><h3 className="mb-2 text-sm font-semibold">{TITRES[g]}</h3><div className="border border-border">{lignesTableau(g)}</div></div>)}
           </div>
-          <h3 className="mb-3 mt-5 border-b border-border pb-1.5 text-sm font-semibold">{TITRES.technique}</h3>
+          <h3 className="mb-2 mt-5 text-sm font-semibold">{TITRES.technique}</h3>
           <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
             {b.themes.map((t) => (
-              <div key={t.cle} data-theme-fiche>
-                <Input className="mb-2 h-9 font-semibold" value={t.nom} maxLength={40} placeholder="Nom du thème (ex. Vitrages)" aria-label="Nom du thème" onChange={(e) => maj({ themes: b.themes.map((x) => (x.cle === t.cle ? { ...x, nom: e.target.value } : x)) })} />
-                {champs("technique", t.cle)}
+              <div key={t.cle} className="self-start border border-border" data-theme-fiche>
+                <input className={cn(CASE, "block w-full border-b border-border bg-muted font-semibold")} value={t.nom} maxLength={40} placeholder="Nom du thème (ex. Vitrages)" aria-label="Nom du thème" onChange={(e) => maj({ themes: b.themes.map((x) => (x.cle === t.cle ? { ...x, nom: e.target.value } : x)) })} />
+                {lignesTableau("technique", t.cle)}
               </div>
             ))}
           </div>
