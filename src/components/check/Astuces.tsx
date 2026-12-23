@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Lightbulb, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ImagePlus, Lightbulb, Maximize2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { couleurSujet } from "@/lib/couleurs";
 import { filtrerAstuces, sujetsAstuces, useAstuces, useUrlsAstuces } from "@/lib/astuces";
 import type { Astuce } from "@/lib/astuces";
@@ -28,10 +29,12 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [enEdition, setEnEdition] = useState<string | null>(null);
   const [brouillon, setBrouillon] = useState({ titre: "", commande: "", detail: "", sujet: "" });
+  const [grand, setGrand] = useState<Astuce | null>(null); // capture ou video affichee en grand
   const nomDe = (id: string) => comptes.find((c) => c.id === id)?.nom || "Un collègue";
   const liste = filtrerAstuces(astuces, q, filtre);
   const sujets = sujetsAstuces(astuces);
   const urls = useUrlsAstuces(liste.flatMap((a) => (a.media ? [a.media] : [])));
+  const srcGrand = grand?.media ? urls[grand.media] : undefined;
 
   const retirerMedia = () => { if (media) URL.revokeObjectURL(media.apercu); setMedia(null); };
   const choisir = async (f: File | undefined) => {
@@ -153,11 +156,14 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                     )}
                     <p className="font-semibold">{a.titre}</p>
                     {a.media && (
-                      src ? (a.media_type === "video"
-                        ? <video src={src} muted loop autoPlay playsInline preload="metadata" aria-label={`Vidéo : ${a.titre}`} className="w-full cursor-pointer rounded-md border bg-muted"
-                            onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause(); }} />
-                        : <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="w-full rounded-md border bg-muted" /></a>)
-                        : <div className="aspect-video w-full animate-pulse rounded-md border bg-muted" aria-hidden="true" />
+                      src ? (
+                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-muted" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
+                          {a.media_type === "video"
+                            ? <video src={src} muted loop autoPlay playsInline preload="metadata" className="w-full" />
+                            : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="w-full" />}
+                          <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
+                        </button>
+                      ) : <div className="aspect-video w-full animate-pulse rounded-md border bg-muted" aria-hidden="true" />
                     )}
                     {a.detail && <p className="whitespace-pre-wrap text-sm text-foreground/80">{a.detail}</p>}
                     <div className="mt-auto flex items-center gap-1 pt-1">
@@ -181,6 +187,14 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
           })}
         </ul>
       )}
+      <Dialog open={!!grand} onOpenChange={(o) => { if (!o) setGrand(null); }}>
+        <DialogContent className="w-[96vw] max-w-[96vw] gap-2 p-3 sm:max-w-[96vw]" aria-describedby={undefined}>
+          <DialogHeader><DialogTitle className="pr-8 text-base">{grand?.titre}</DialogTitle></DialogHeader>
+          {srcGrand && (grand?.media_type === "video"
+            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-muted object-contain" />
+            : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md object-contain" />)}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

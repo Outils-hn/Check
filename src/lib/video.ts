@@ -1,11 +1,11 @@
-// Videos courtes des astuces : reencodees dans le navigateur (WebM, 960 px au plus, ~1 Mbit/s, sans son)
+// Videos courtes des astuces : reencodees dans le navigateur (WebM, 1920 px au plus, ~2 Mbit/s, sans son)
 // pour rester sous quelques Mo. Le reencodage se fait en temps reel : une video de 10 s prend ~10 s.
 export const DUREE_VIDEO_MAX = 20; // secondes (apres acceleration)
 export const VITESSE_MAX = 3; // au-dela, on ne suit plus les clics
 export const DUREE_SOURCE_MAX = DUREE_VIDEO_MAX * VITESSE_MAX;
-export const POIDS_VIDEO_MAX = 5 * 1024 * 1024;
-const COTE_VIDEO_MAX = 960;
-const DEBIT = 1_000_000;
+export const POIDS_VIDEO_MAX = 6 * 1024 * 1024; // limite du stockage (check-astuces.sql)
+const COTE_VIDEO_MAX = 1920; // le texte d'AutoCAD doit rester lisible
+const DEBIT = 2_000_000;
 
 /** Taille de sortie : 960 px au plus sur le grand cote, dimensions paires, jamais agrandie. */
 export function dimensionsVideo(w: number, h: number, max = COTE_VIDEO_MAX): { w: number; h: number } {
@@ -27,7 +27,7 @@ export function formatEnregistrement(): string {
 
 export type VideoPrete = { blob: Blob; duree: number; vitesse: number };
 
-/** Relit la video dans un canvas et l'enregistre a plus petite taille. Accelere au-dela de 20 s ; refuse > 60 s ou > 5 Mo une fois compressee. */
+/** Relit la video dans un canvas et l'enregistre a plus petite taille. Accelere au-dela de 20 s ; refuse > 60 s ou > 6 Mo une fois compressee. */
 export async function compresserVideo(fichier: Blob, progression?: (p: number) => void): Promise<VideoPrete> {
   const mime = formatEnregistrement();
   if (!mime) throw new Error("Ce navigateur ne sait pas compresser les vidéos.");

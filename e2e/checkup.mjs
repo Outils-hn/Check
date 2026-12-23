@@ -374,6 +374,9 @@ try {
   ok((await p.locator("[data-astuce]").count()) === 1, "« Astuces » : filtre par sujet");
   await zs.getByRole("button", { name: /^Toutes/ }).click();
   await shot(p, "08b-astuces");
+  await p.getByRole("button", { name: /^Agrandir : Supprimer les doublons/ }).click();
+  ok(await p.getByRole("dialog").getByRole("img", { name: /Capture en grand/ }).isVisible(), "« Astuces » : un clic ouvre la capture en grand");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   await p2.getByRole("button", { name: /^Astuces AutoCAD/ }).click();
   await p2.locator("[data-astuce]", { hasText: "OVERKILL" }).waitFor({ timeout: 4000 }).catch(() => {});
   ok(await p2.locator("[data-astuce]", { hasText: "OVERKILL" }).isVisible(), "« Astuces » : Bob voit l'astuce d'Alice");

@@ -254,9 +254,9 @@ describe("astuces AutoCAD", () => {
   it("accelere seulement les videos de plus de 20 s", () => {
     expect([vitesseVideo(12), vitesseVideo(20), vitesseVideo(30), vitesseVideo(60)]).toEqual([1, 1, 1.5, 3]);
   });
-  it("redimensionne la video : 960 px au plus, dimensions paires, jamais agrandie", () => {
-    expect(dimensionsVideo(1920, 1080)).toEqual({ w: 960, h: 540 });
+  it("redimensionne la video : 1920 px au plus, dimensions paires, jamais agrandie", () => {
+    expect(dimensionsVideo(2560, 1440)).toEqual({ w: 1920, h: 1080 });
     expect(dimensionsVideo(600, 401)).toEqual({ w: 600, h: 402 });
-    expect(dimensionsVideo(1080, 1920)).toEqual({ w: 540, h: 960 });
+    expect(dimensionsVideo(2160, 3840)).toEqual({ w: 1080, h: 1920 });
   });
 });
