@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.94 — 23 décembre 2026
+
+- Nouveauté : dans les Astuces AutoCAD, un clic sur une vidéo ou une capture l'ouvre en grand, et les nouvelles vidéos sont deux fois plus nettes.
+
 ## 3.93 — 23 décembre 2026
 
 - Nouveauté : dans les Astuces AutoCAD, une vidéo de plus de 20 secondes (60 au plus) est accélérée automatiquement.
