@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destDe, estRappel, etiquetteDest, filtrerDest, groupesAtelier, nbQuestionsAtelier, joursRetard, PERSO, aNettoyer, pourAujourdhui, projetDepuisTexte, type Projet, reponseDe, etatEcheance, filtrer, nomProjet, ordreApres, ordreAvant, ordreEnQueue, ordreEnTete, suivant, type Filtres, type Note } from "./notes";
 import { filtrerAstuces, sujetsAstuces, type Astuce } from "./astuces-liste";
-import { dimensionsVideo } from "./video";
+import { dimensionsVideo, vitesseVideo } from "./video";
 import { choixParDefaut, exporter, lireAnciennes, planImport } from "./reprise";
 
 const moi = "u-moi", autre = "u-marc";
@@ -250,6 +250,9 @@ describe("astuces AutoCAD", () => {
   });
   it("compte les sujets (regroupes sans casse, astuces sans sujet ignorees)", () => {
     expect(sujetsAstuces(liste)).toEqual([{ sujet: "Nettoyage", nb: 2 }, { sujet: "Sélection", nb: 1 }]);
+  });
+  it("accelere seulement les videos de plus de 20 s", () => {
+    expect([vitesseVideo(12), vitesseVideo(20), vitesseVideo(30), vitesseVideo(60)]).toEqual([1, 1, 1.5, 3]);
   });
   it("redimensionne la video : 960 px au plus, dimensions paires, jamais agrandie", () => {
     expect(dimensionsVideo(1920, 1080)).toEqual({ w: 960, h: 540 });
