@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.102 — 23 décembre 2026
+
+- Nouveauté : la vue « Aujourd'hui » est retirée, elle prêtait à confusion. Les notes en retard restent signalées dans « Toutes », et le filtre « Pour : Moi » montre celles qui vous sont confiées.
+
 ## 3.101 — 23 décembre 2026
 
 - Nouveauté : l'icône « image dans l'image » du navigateur ne s'affiche plus sur les vidéos des astuces.

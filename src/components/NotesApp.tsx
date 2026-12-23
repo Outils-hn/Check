@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  Archive, ArchiveRestore, CalendarCheck, Check, Clock, StickyNote, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, Lightbulb, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
+  Archive, ArchiveRestore, Check, Clock, StickyNote, FileDown, GripVertical, MoreHorizontal, ListChecks, SlidersHorizontal, Palette, ImagePlus, Inbox, Lightbulb, LogIn, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, Settings2, Sparkles, Trash2, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,6 @@ function Carnet() {
   const [f, setF] = useState<Filtres>({ vue: "actives", projets: [], statut: "tous", q: "", tri: "manuel" });
   const maj = (p: Partial<Filtres>) => setF((x) => ({ ...x, ...p }));
   const nomsLibres = useMemo(() => [...new Set(notes.map((n) => n.pour_nom?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "fr")), [notes]);
-  const triFixe = f.vue === "aujourdhui";
   const nbFiltres = (f.statut !== "tous" ? 1 : 0) + (f.avecReponse ? 1 : 0) + (f.pour ? 1 : 0) + (!triFixe && f.tri !== "manuel" ? 1 : 0);
 
   // Fenetres
@@ -293,7 +292,7 @@ function Carnet() {
     if (!visibles.length) return toast.error("Aucune note à exporter.");
     const pourLibelle = f.pour ? personnesPour.find(([c]) => c === f.pour)?.[1] : "";
     const titre = pourLibelle ? `Notes pour ${pourLibelle}` : f.projets.length === 1 ? nomDe(f.projets[0] === PERSO ? null : f.projets[0]) : "Rapport de suivi";
-    const filtres = [f.projets.length > 1 ? `${f.projets.length} projets` : "", f.vue === "aujourdhui" ? "Aujourd'hui" : f.vue === "archivees" ? "Archivées" : "", f.statut !== "tous" ? LIBELLE[f.statut] : "", f.q ? `Recherche « ${f.q} »` : ""].filter(Boolean).join(" · ");
+    const filtres = [f.projets.length > 1 ? `${f.projets.length} projets` : "", f.vue === "archivees" ? "Archivées" : "", f.statut !== "tous" ? LIBELLE[f.statut] : "", f.q ? `Recherche « ${f.q} »` : ""].filter(Boolean).join(" · ");
     try {
       const { exportNotesPdf } = await import("@/lib/pdf-export");
       const imagesPdf = couleur ? await chargerImagesPdf(visibles.flatMap((n) => n.images ?? [])).catch(() => ({})) : undefined;
@@ -424,7 +423,7 @@ function Carnet() {
       <section className={cn("min-w-0 space-y-4 max-lg:order-2", (retenir || atelier || astuces) && "hidden")}>
         <div className="panel flex flex-wrap items-center gap-2 p-3">
           <div role="tablist" aria-label="Vue" className="flex max-w-full overflow-x-auto max-md:hidden whitespace-nowrap rounded-md border border-border p-0.5 text-sm">
-            {([["aujourdhui", `Aujourd'hui${aujourdhui ? ` · ${aujourdhui}` : ""}`], ["actives", "Toutes"], ["archivees", "Archivées"], ["corbeille", `Corbeille${nbCorbeille ? ` · ${nbCorbeille}` : ""}`]] as [Vue, string][]).map(([v, l]) => (
+            {([["actives", "Toutes"], ["archivees", "Archivées"], ["corbeille", `Corbeille${nbCorbeille ? ` · ${nbCorbeille}` : ""}`]] as [Vue, string][]).map(([v, l]) => (
               <button key={v} role="tab" aria-selected={f.vue === v} data-state={f.vue === v ? "active" : "inactive"} onClick={() => maj({ vue: v })}
                 className={cn("rounded px-2 py-2 md:py-1", f.vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>{l}</button>
             ))}
@@ -461,7 +460,7 @@ function Carnet() {
               </button>
               <div className="space-y-1">
                 <Label htmlFor="filtre-tri" className="text-xs text-muted-foreground">Tri</Label>
-                <select id="filtre-tri" className="field w-full" value={triFixe ? "echeance" : f.tri} disabled={triFixe} onChange={(e) => maj({ tri: e.target.value as Tri })}>
+                <select id="filtre-tri" className="field w-full" value={f.tri} onChange={(e) => maj({ tri: e.target.value as Tri })}>
                   <option value="manuel">Manuel (par défaut)</option>
                   <option value="recent">Récent</option>
                   <option value="echeance">Échéance</option>
@@ -469,7 +468,7 @@ function Carnet() {
               </div>
               {nbFiltres > 0 && (
                 <Button type="button" variant="ghost" size="sm" className="-mb-1 h-8 w-full gap-1.5 text-muted-foreground"
-                  onClick={() => maj({ statut: "tous", avecReponse: false, pour: "", ...(triFixe ? {} : { tri: "manuel" as Tri }) })}>
+                  onClick={() => maj({ statut: "tous", avecReponse: false, pour: "", tri: "manuel" })}>
                   <RotateCcw className="size-3.5" aria-hidden="true" />Réinitialiser les filtres et le tri
                 </Button>
               )}
@@ -528,7 +527,7 @@ function Carnet() {
         {visibles.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
             <Inbox className="mx-auto mb-2 size-7 opacity-50" />
-            {f.vue === "corbeille" ? "La corbeille est vide. Les notes y restent 30 jours." : f.vue === "aujourdhui" ? "Rien d'urgent aujourd'hui : aucune note en retard, du jour ou confiée à vous." : f.vue === "archivees" ? "Aucune note archivée." : f.q ? `Aucune note ne correspond à « ${f.q} ».` : "Aucune note pour le moment. Utilisez « Nouvelle note » (raccourci N)."}
+            {f.vue === "corbeille" ? "La corbeille est vide. Les notes y restent 30 jours." : f.vue === "archivees" ? "Aucune note archivée." : f.q ? `Aucune note ne correspond à « ${f.q} ».` : "Aucune note pour le moment. Utilisez « Nouvelle note » (raccourci N)."}
           </div>
         ) : (
           <ul className="panel divide-y divide-border overflow-hidden">
@@ -574,10 +573,9 @@ function Carnet() {
         </button>
       )}
       {telephone && (
-        <nav aria-label="Sections de Check" className="barre-bas fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <nav aria-label="Sections de Check" className="barre-bas fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           {([
-            ["notes", "Notes", StickyNote, 0, !atelier && !retenir && !astuces && f.vue !== "aujourdhui", () => { setAtelier(false); setRetenir(false); setAstuces(false); if (f.vue === "aujourdhui") maj({ vue: "actives" }); }],
-            ["jour", "Aujourd'hui", CalendarCheck, aujourdhui, !atelier && !retenir && !astuces && f.vue === "aujourdhui", () => { setAtelier(false); setRetenir(false); setAstuces(false); maj({ vue: "aujourdhui" }); }],
+            ["notes", "Notes", StickyNote, 0, !atelier && !retenir && !astuces, () => { setAtelier(false); setRetenir(false); setAstuces(false); }],
             ["questions", "Questions", ListChecks, nbAtelier, atelier, () => { setAtelier(true); setRetenir(false); setAstuces(false); setFormOuvert(false); }],
             ["retenir", "À retenir", Pin, nbRetenir, retenir, () => { setRetenir(true); setAtelier(false); setAstuces(false); setFormOuvert(false); }],
             ["astuces", "Astuces", Lightbulb, nbAstuces, astuces, () => { setAstuces(true); setAtelier(false); setRetenir(false); setFormOuvert(false); }],
