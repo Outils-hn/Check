@@ -15,8 +15,6 @@ import { compresserVideo, DUREE_SOURCE_MAX, DUREE_VIDEO_MAX } from "@/lib/video"
 import type { Compte } from "@/lib/notes";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "2-digit", month: "short", year: "numeric" });
-/** Vignette video : montre une image aux deux tiers (au debut, rien n'est encore dessine). Duree inconnue : on reste au debut. */
-const surApercu = (v: HTMLVideoElement) => { v.currentTime = Number.isFinite(v.duration) ? v.duration * 0.66 : 0.1; };
 type Prete = { blob: Blob; type: "image" | "video"; ext: string; apercu: string; vitesse?: number; original?: boolean };
 
 /** Page « Astuces AutoCAD » : cartes avec commande (facultative), capture ou courte video, filtrees par sujet. */
@@ -169,9 +167,8 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                       src ? (
                         <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#36404E]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
                           {a.media_type === "video"
-                            ? <video src={src} muted onLoadedMetadata={(e) => surApercu(e.currentTarget)}
-                                loop playsInline preload="metadata" className="aspect-video w-full object-contain"
-                                onMouseEnter={(e) => { e.currentTarget.currentTime = 0; void e.currentTarget.play().catch(() => {}); }} onMouseLeave={(e) => { e.currentTarget.pause(); surApercu(e.currentTarget); }} />
+                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="aspect-video w-full object-contain"
+                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
                             : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="aspect-video w-full object-contain" />}
                           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
                         </button>
