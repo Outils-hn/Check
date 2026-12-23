@@ -157,11 +157,11 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                     <p className="font-semibold">{a.titre}</p>
                     {a.media && (
                       src ? (
-                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-muted" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
+                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#374050]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
                           {a.media_type === "video"
-                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="w-full"
+                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="aspect-video w-full object-contain"
                                 onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
-                            : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="w-full" />}
+                            : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="aspect-video w-full object-contain" />}
                           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
                         </button>
                       ) : <div className="aspect-video w-full animate-pulse rounded-md border bg-muted" aria-hidden="true" />
