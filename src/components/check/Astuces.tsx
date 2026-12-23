@@ -15,6 +15,8 @@ import { compresserVideo, DUREE_SOURCE_MAX, DUREE_VIDEO_MAX } from "@/lib/video"
 import type { Compte } from "@/lib/notes";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-CH", { day: "2-digit", month: "short", year: "numeric" });
+/** Vignette video : montre une image aux deux tiers (au debut, rien n'est encore dessine). Duree inconnue : on reste au debut. */
+const surApercu = (v: HTMLVideoElement) => { v.currentTime = Number.isFinite(v.duration) ? v.duration * 0.66 : 0.1; };
 type Prete = { blob: Blob; type: "image" | "video"; ext: string; apercu: string; vitesse?: number; original?: boolean };
 
 /** Page « Astuces AutoCAD » : cartes avec commande (facultative), capture ou courte video, filtrees par sujet. */
@@ -148,19 +150,28 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                   </div>
                 ) : (
                   <>
-                    {(a.commande || a.sujet) && (
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        {a.commande ? <code className="rounded-md bg-foreground px-2 py-0.5 font-mono text-[13px] font-semibold text-background">{a.commande}</code> : <span />}
+                    {((a.commande && a.media) || a.sujet || !a.media) && (
+                      <div className="flex min-h-6 flex-wrap items-center justify-between gap-1.5">
+                        {a.commande && a.media ? <code className="rounded-md bg-foreground px-2 py-0.5 font-mono text-[13px] font-semibold text-background">{a.commande}</code> : <span />}
                         {a.sujet && <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", c?.badge)}>{a.sujet}</span>}
                       </div>
                     )}
                     <p className="font-semibold">{a.titre}</p>
+                    {!a.media && (
+                      // Sans capture : la commande en grand (ou une ampoule), au meme format que les vignettes
+                      <div className="grid aspect-video w-full place-items-center rounded-md border bg-[#36404E] p-4 text-white" data-sans-media>
+                        {a.commande
+                          ? <code className="max-w-full text-center font-mono text-lg font-semibold [overflow-wrap:anywhere]">{a.commande}</code>
+                          : <Lightbulb className="size-10 opacity-60" aria-hidden="true" />}
+                      </div>
+                    )}
                     {a.media && (
                       src ? (
                         <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#36404E]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
                           {a.media_type === "video"
-                            ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="aspect-video w-full object-contain"
-                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
+                            ? <video src={src} muted onLoadedMetadata={(e) => surApercu(e.currentTarget)}
+                                loop playsInline preload="metadata" className="aspect-video w-full object-contain"
+                                onMouseEnter={(e) => { e.currentTarget.currentTime = 0; void e.currentTarget.play().catch(() => {}); }} onMouseLeave={(e) => { e.currentTarget.pause(); surApercu(e.currentTarget); }} />
                             : <img src={src} alt={`Capture : ${a.titre}`} loading="lazy" className="aspect-video w-full object-contain" />}
                           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs font-medium shadow"><Maximize2 className="size-3.5" aria-hidden="true" />Agrandir</span>
                         </button>

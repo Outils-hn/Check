@@ -373,6 +373,12 @@ try {
   await zs.getByLabel("Sujet", { exact: true }).fill("");
   await zs.getByRole("button", { name: "Ajouter", exact: true }).click(); await p.waitForTimeout(500);
   ok(await p.locator("[data-astuce]", { hasText: "Dessiner d'abord" }).isVisible(), "« Astuces » : une astuce sans commande ni capture est acceptée");
+  await zs.getByRole("button", { name: "Ajouter une astuce" }).click();
+  await zs.getByLabel("L'astuce en une phrase").fill("Échelles annotatives");
+  await zs.getByLabel("Commande ou raccourci").fill("SELECTIONANNODISPLAY 1/0");
+  await zs.getByLabel("Sujet", { exact: true }).fill("Affichage");
+  await zs.getByRole("button", { name: "Ajouter", exact: true }).click(); await p.waitForTimeout(500);
+  ok(await p.locator("[data-sans-media]", { hasText: "SELECTIONANNODISPLAY" }).isVisible(), "« Astuces » : sans capture, la commande s'affiche en grand");
   await zs.getByRole("button", { name: /^Nettoyage · 1/ }).click();
   ok((await p.locator("[data-astuce]").count()) === 1, "« Astuces » : filtre par sujet");
   await zs.getByRole("button", { name: /^Toutes/ }).click();
