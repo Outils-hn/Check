@@ -30,11 +30,11 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
   const [enEdition, setEnEdition] = useState<string | null>(null);
   const [brouillon, setBrouillon] = useState({ titre: "", commande: "", detail: "", sujet: "" });
   const [grand, setGrand] = useState<Astuce | null>(null); // capture ou video affichee en grand
-  const srcGrand = grand?.media ? urls[grand.media] : undefined;
   const nomDe = (id: string) => comptes.find((c) => c.id === id)?.nom || "Un collègue";
   const liste = filtrerAstuces(astuces, q, filtre);
   const sujets = sujetsAstuces(astuces);
   const urls = useUrlsAstuces(liste.flatMap((a) => (a.media ? [a.media] : [])));
+  const srcGrand = grand?.media ? urls[grand.media] : undefined;
 
   const retirerMedia = () => { if (media) URL.revokeObjectURL(media.apercu); setMedia(null); };
   const choisir = async (f: File | undefined) => {
