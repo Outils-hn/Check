@@ -157,7 +157,7 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
                     <p className="font-semibold">{a.titre}</p>
                     {a.media && (
                       src ? (
-                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#374050]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
+                        <button type="button" className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-[#36404E]" aria-label={`Agrandir : ${a.titre}`} onClick={() => setGrand(a)}>
                           {a.media_type === "video"
                             ? <video src={`${src}#t=0.1`} muted loop playsInline preload="metadata" className="aspect-video w-full object-contain"
                                 onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
@@ -192,8 +192,8 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
         <DialogContent className="w-[96vw] max-w-[96vw] gap-2 p-3 sm:max-w-[96vw]" aria-describedby={undefined}>
           <DialogHeader><DialogTitle className="pr-8 text-base">{grand?.titre}</DialogTitle></DialogHeader>
           {srcGrand && (grand?.media_type === "video"
-            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-[#374050] object-contain" />
-            : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md bg-[#374050] object-contain" />)}
+            ? <video src={srcGrand} muted loop autoPlay playsInline controls className="max-h-[85dvh] w-full rounded-md bg-[#36404E] object-contain" />
+            : <img src={srcGrand} alt={`Capture en grand : ${grand?.titre}`} className="max-h-[85dvh] w-full rounded-md bg-[#36404E] object-contain" />)}
         </DialogContent>
       </Dialog>
     </section>
