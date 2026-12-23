@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChampNom } from "@/components/check/ChampNom";
 import { couleurSujet } from "@/lib/couleurs";
 import { filtrerAstuces, sujetsAstuces, useAstuces, useUrlsAstuces } from "@/lib/astuces";
 import type { Astuce } from "@/lib/astuces";
@@ -79,8 +80,7 @@ export function Astuces({ moi, comptes }: { moi: string; comptes: Compte[] }) {
             <Input value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} placeholder="L'astuce en une phrase (ex. Supprimer les doublons avant d'imprimer)" aria-label="L'astuce en une phrase" autoFocus />
             <div className="flex flex-wrap gap-2">
               <Input className="min-w-[160px] flex-1 font-mono" value={commande} maxLength={60} onChange={(e) => setCommande(e.target.value)} placeholder="Commande ou raccourci (facultatif, ex. OVERKILL)" aria-label="Commande ou raccourci" />
-              <Input className="min-w-[160px] flex-1" value={sujet} maxLength={60} onChange={(e) => setSujet(e.target.value)} placeholder="Sujet (ex. Nettoyage, Sélection, Cotation)" aria-label="Sujet" list="sujets-astuces" />
-              <datalist id="sujets-astuces">{sujets.map((s) => <option key={s.sujet} value={s.sujet} />)}</datalist>
+              <ChampNom className="min-w-[160px] flex-1" valeur={sujet} onChange={setSujet} suggestions={sujets.map((x) => x.sujet)} autoFocus={false} placeholder="Sujet (ex. Nettoyage, Sélection, Cotation)" ariaLabel="Sujet" />
             </div>
             <Textarea value={detail} maxLength={1500} onChange={(e) => setDetail(e.target.value)} placeholder="Comment faire, à quoi ça sert (facultatif)" aria-label="Détail" rows={2} />
             <div className="flex flex-wrap items-center gap-2">

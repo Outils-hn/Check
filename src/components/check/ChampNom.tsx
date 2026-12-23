@@ -3,9 +3,9 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { sansAccents } from "@/lib/notes";
 
-/** Champ de nom avec suggestions maison (la liste native du navigateur ne suit pas le theme de l'appli). */
-export function ChampNom({ valeur, onChange, suggestions, className, ariaLabel, placeholder }: {
-  valeur: string; onChange: (v: string) => void; suggestions: string[]; className?: string; ariaLabel: string; placeholder?: string;
+/** Champ de nom (ou de sujet) avec suggestions maison (la liste native du navigateur ne suit pas le theme de l'appli). */
+export function ChampNom({ valeur, onChange, suggestions, className, ariaLabel, placeholder, autoFocus = true }: {
+  valeur: string; onChange: (v: string) => void; suggestions: string[]; className?: string; ariaLabel: string; placeholder?: string; autoFocus?: boolean;
 }) {
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
@@ -18,7 +18,7 @@ export function ChampNom({ valeur, onChange, suggestions, className, ariaLabel, 
   return (
     <div className={cn("relative", className)}>
       <Input
-        autoFocus maxLength={60} placeholder={placeholder} aria-label={ariaLabel} value={valeur} autoComplete="off"
+        autoFocus={autoFocus} maxLength={60} placeholder={placeholder} aria-label={ariaLabel} value={valeur} autoComplete="off"
         role="combobox" aria-expanded={visible} aria-controls={id} aria-autocomplete="list"
         aria-activedescendant={visible && actif >= 0 ? `${id}-${actif}` : undefined}
         onChange={(e) => { onChange(e.target.value); setOuvert(true); setActif(-1); }}
