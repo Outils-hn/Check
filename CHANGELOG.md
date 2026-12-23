@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.105 — 23 décembre 2026
+
+- Nouveauté : la fiche projet s'affiche en tableau, comme quand on la modifie.
+
 ## 3.104 — 23 décembre 2026
 
 - Nouveauté : la fiche projet se remplit comme un tableau, et une petite icône permet de lier une fiche technique d'Index à un choix technique.

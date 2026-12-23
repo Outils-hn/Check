@@ -429,6 +429,7 @@ try {
   await zf2.getByRole("button", { name: "Replier" }).click();
   ok(!(await zf2.getByText("RAL 7016 mat").count()), "« Fiche projet » : repliable");
   await zf2.getByRole("button", { name: "Déplier" }).click();
+  await shot(p2, "08g-fiche-lecture");
   // Beaucoup d'infos : hauteur limitee, « Tout afficher »
   for (let i = 0; i < 26; i++) etat.check_infos.push({ id: uid(), projet_id: etat.check_infos[0].projet_id, groupe: "technique", theme: ["Fixations", "Étanchéité", "Vitrages"][i % 3], libelle: `Réglage ${i + 1}`, valeur: "Valeur d'exemple assez longue pour la fiche", ordre: 50 + i, modifie_par: ALICE, updated_at: new Date().toISOString() });
   await projetCote(p).click(); await projetCote(p).click();
