@@ -109,7 +109,7 @@ function Carnet() {
   const [f, setF] = useState<Filtres>({ vue: "actives", projets: [], statut: "tous", q: "", tri: "manuel" });
   const maj = (p: Partial<Filtres>) => setF((x) => ({ ...x, ...p }));
   const nomsLibres = useMemo(() => [...new Set(notes.map((n) => n.pour_nom?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "fr")), [notes]);
-  const nbFiltres = (f.statut !== "tous" ? 1 : 0) + (f.avecReponse ? 1 : 0) + (f.pour ? 1 : 0) + (!triFixe && f.tri !== "manuel" ? 1 : 0);
+  const nbFiltres = (f.statut !== "tous" ? 1 : 0) + (f.avecReponse ? 1 : 0) + (f.pour ? 1 : 0) + (f.tri !== "manuel" ? 1 : 0);
 
   // Fenetres
   const [edition, setEdition] = useState<Note | null>(null);
