@@ -268,17 +268,15 @@ try {
   await seConnecter(p2, "bob@exemple.ch");
   ok((await lignesNotes(p2).count()) === 3, "Bob voit les 3 notes du projet");
   ok(!(await p2.getByText("Rendez-vous garage").count()), "Bob ne voit PAS les notes perso d'Alice");
-  ok(await p2.getByRole("tab", { name: /Aujourd'hui · \d/ }).isVisible(), "onglet « Aujourd'hui » avec son compteur chez Bob");
+  ok(!(await p2.getByRole("tab", { name: /Aujourd'hui/ }).count()), "plus d'onglet « Aujourd'hui »");
   ok(/^\(\d+\) Check/.test(await p2.title()), `titre de l'onglet avec le nombre à traiter (${await p2.title()})`);
-  ok(!(await p2.getByRole("tab", { name: /Pour moi/ }).count()), "plus d'onglet « Pour moi » (doublon avec Aujourd'hui)");
+  ok(!(await p2.getByRole("tab", { name: /Pour moi/ }).count()), "plus d'onglet « Pour moi »");
   await p2.getByRole("button", { name: /^Filtres/ }).click();
   await p2.locator("#filtre-pour").selectOption({ label: "Moi" });
   await p2.waitForTimeout(300);
   ok((await lignesNotes(p2).count()) === 1, "filtre Pour : Moi : la note confiée");
   await p2.getByRole("button", { name: /^Réinitialiser/ }).click();
   await p2.keyboard.press("Escape"); await p2.waitForTimeout(300);
-  await p2.getByRole("tab", { name: /Aujourd'hui/ }).click(); await p2.waitForTimeout(300);
-  ok((await lignesNotes(p2).count()) >= 1, "« Aujourd'hui » contient la note confiée à Bob");
   ok(await p2.getByText("par Alice Martin").first().isVisible(), "auteur affiché (« par Alice Martin »)");
   await p2.getByRole("button", { name: /^Filtres/ }).click();
   await p2.locator("#filtre-pour").selectOption({ label: "Moi" });
@@ -651,7 +649,7 @@ try {
   // Telephone (3.90) : barre d'onglets en bas, bouton « + », pastilles de projets, notes compactes
   const ecran = async (nom) => { await pm.waitForTimeout(400); await pm.screenshot({ path: `${out}/${nom}.png` }); await detailsVisuels(pm, nom); };
   await pm.evaluate(() => window.scrollTo(0, 0));
-  ok(await pm.locator(".barre-bas button").count() === 5, "téléphone : barre du bas avec 5 onglets");
+  ok(await pm.locator(".barre-bas button").count() === 4, "téléphone : barre du bas avec 4 onglets");
   const parEcran = await pm.evaluate(() => [...document.querySelectorAll("[data-note]")].filter((x) => x.getBoundingClientRect().bottom <= window.innerHeight - 64).length);
   ok(parEcran >= 3, `téléphone : au moins 3 notes entières sur le premier écran (${parEcran})`);
   await ecran("m1-telephone-notes");
